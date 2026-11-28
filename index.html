@@ -153,27 +153,104 @@
         var m3 = project(0.95, 0, z), m4 = project(0.95, 0, z + 60);
         ctx.beginPath(); ctx.moveTo(m3.x, m3.y); ctx.lineTo(m4.x, m4.y); ctx.stroke();
       }
+ }
+
+   function project(x, y, z) {
+    var fov = 320, safeZ = Math.max(-290, z), scale = fov / (fov + safeZ);
+    var bend = curve * Math.pow(Math.max(0, z) / 900, 2) * 350;
+    return { x: W / 2 + (x * 165 - carX * 95) * scale + bend, y: H * 0.40 + (120 - y) * scale, s: scale };
+  }
+
+  function draw3DBox(x, y, z, w, h, d, colTop, colSide) {
+    var p1 = project(x-w, y+h, z), p2 = project(x+w, y+h, z), p3 = project(x+w, y, z), p4 = project(x-w, y, z);
+    var p5 = project(x-w, y+h, z+d), p6 = project(x+w, y+h, z+d), p7 = project(x+w, y, z+d), p8 = project(x-w, y, z+d);
+    ctx.fillStyle = colSide; ctx.beginPath();
+    if (p1.x > W / 2) { ctx.moveTo(p1.x, p1.y); ctx.lineTo(p5.x, p5.y); ctx.lineTo(p8.x, p8.y); ctx.lineTo(p4.x, p4.y); }
+    else { ctx.moveTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p7.x, p7.y); ctx.lineTo(p3.x, p3.y); }
+    ctx.fill();
+    ctx.fillStyle = colTop; ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p5.x, p5.y); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.fill();
+  }
+
+  function drawWorld() {
+    var hz = H * 0.40;
+    // Bright Afternoon Golden Sky
+    var sky = ctx.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.65, '#7dd3fc'); sky.addColorStop(1, '#fed7aa');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz);
+
+    // Afternoon Sun
+    ctx.beginPath(); ctx.arc(W * 0.78 - carX * 25 - curve * 40, hz * 0.35, 34, 0, 6.28);
+    ctx.fillStyle = '#fef08a'; ctx.fill();
+
+    // Fluffy Clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    for (var cl = 0; cl < 5; cl++) {
+      var cx = ((cl * 340 - carX * 30 - curve * 50) % (W + 200) + (W + 200)) % (W + 200) - 100;
+      ctx.beginPath(); ctx.arc(cx, hz * 0.25 + (cl % 2) * 25, 24, 0, 6.28);
+      ctx.arc(cx + 22, hz * 0.25 + (cl % 2) * 25 - 6, 28, 0, 6.28);
+      ctx.arc(cx + 46, hz * 0.25 + (cl % 2) * 25, 22, 0, 6.28); ctx.fill();
+    }
+
+    // Daylight City Skyline
+    for (var b = -3; b < 18; b++) {
+      var bx = b * 105 - carX * 50 - curve * 80, bh = 40 + ((b * 43) % 65);
+      ctx.fillStyle = b % 2 === 0 ? '#64748b' : '#475569';
+      ctx.fillRect(bx, hz - bh, 90, bh);
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.fillRect(bx + 14, hz - bh + 12, 8, 18); ctx.fillRect(bx + 42, hz - bh + 22, 8, 18);
+    }
+
+    // Lush Green Afternoon Grass
+    var gnd = ctx.createLinearGradient(0, hz, 0, H);
+    gnd.addColorStop(0, '#16a34a'); gnd.addColorStop(1, '#15803d');
+    ctx.fillStyle = gnd; ctx.fillRect(0, hz, W, H - hz);
+
+    // Curved Asphalt Highway extended all the way to bottom (-280)
+    roadZ -= spd; if (roadZ < -200) roadZ += 200;
+    for (var z = 1800; z >= -280; z -= 100) {
+      var zN = z + 105;
+      var l1 = project(-2.85, 0, z), r1 = project(2.85, 0, z), l2 = project(-2.85, 0, zN), r2 = project(2.85, 0, zN);
+      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#334155' : '#3b485c';
+      ctx.beginPath(); ctx.moveTo(l1.x, l1.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(l2.x, l2.y); ctx.fill();
+
+      // Red & White Race Track Curbs
+      var cL1 = project(-3.05, 0, z), cL2 = project(-2.85, 0, z), cL3 = project(-2.85, 0, zN), cL4 = project(-3.05, 0, zN);
+      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#ef4444' : '#ffffff';
+      ctx.beginPath(); ctx.moveTo(cL1.x, cL1.y); ctx.lineTo(cL2.x, cL2.y); ctx.lineTo(cL3.x, cL3.y); ctx.lineTo(cL4.x, cL4.y); ctx.fill();
+
+      var cR1 = project(2.85, 0, z), cR2 = project(3.05, 0, z), cR3 = project(3.05, 0, zN), cR4 = project(2.85, 0, zN);
+      ctx.beginPath(); ctx.moveTo(cR1.x, cR1.y); ctx.lineTo(cR2.x, cR2.y); ctx.lineTo(cR3.x, cR3.y); ctx.lineTo(cR4.x, cR4.y); ctx.fill();
+
+      if (Math.floor((z - roadZ) / 100) % 2 === 0) {
+        var m1 = project(-0.95, 0, z), m2 = project(-0.95, 0, z + 60);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1, 5 * m1.s);
+        ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.stroke();
+        var m3 = project(0.95, 0, z), m4 = project(0.95, 0, z + 60);
+        ctx.beginPath(); ctx.moveTo(m3.x, m3.y); ctx.lineTo(m4.x, m4.y); ctx.stroke();
+      }
     }
   }
 
   function updateEnemy(e) {
     e.z -= (spd - 8);
-    if (e.z < -200) { e.z = 1650 + Math.random() * 350; var r = Math.floor(Math.random() * 3); e.x = r === 0 ? -1.75 : (r === 1 ? 0 : 1.75); }
-    if (e.z > 2000) e.z = -180;
-    if (e.z > -180 && e.z < 1800) {
+    if (e.z < -260) { e.z = 1650 + Math.random() * 350; var r = Math.floor(Math.random() * 3); e.x = r === 0 ? -1.75 : (r === 1 ? 0 : 1.75); }
+    if (e.z > 2000) e.z = -240;
+    if (e.z > -250 && e.z < 1800) {
       draw3DBox(e.x, 4, e.z, 0.56, 36, 120, e.c, '#1e293b');
       draw3DBox(e.x, 40, e.z + 20, 0.44, 22, 65, '#334155', '#0f172a');
       draw3DBox(e.x - 0.36, 16, e.z - 2, 0.15, 7, 4, '#dc2626', '#7f1d1d');
       draw3DBox(e.x + 0.36, 16, e.z - 2, 0.15, 7, 4, '#dc2626', '#7f1d1d');
     }
-    if (e.z < -60 && e.z > -160 && Math.abs(carX - e.x) < 0.92) {
+    if (e.z < -120 && e.z > -220 && Math.abs(carX - e.x) < 0.92) {
       play = false; ov.style.display = 'flex'; ti.innerText = "CRASHED!";
       fs.innerText = "REP: " + Math.floor(sc) + "  |  DRIFT: " + Math.floor(dr);
     }
   }
 
   function drawCar() {
-    var px = W / 2 + carX * 72, py = H - 110;
+    var px = W / 2 + carX * 95, py = H - 105;
     var isBoosting = kN && nitro > 1 && spd > 5;
     if (kD && spd > 6 && Math.abs(carVx) > 0.025) {
       dr += 0.8; nitro = Math.min(100, nitro + 0.25);
@@ -188,7 +265,6 @@
       }
     }
     ctx.save(); ctx.translate(px, py); ctx.rotate(carAngle);
-    // Ground Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(-54, 22, 108, 14);
     ctx.fillStyle = '#090d16'; ctx.fillRect(-56, 12, 18, 24); ctx.fillRect(38, 12, 18, 24);
     ctx.fillStyle = '#991b1b'; ctx.fillRect(-50, 8, 100, 18);
