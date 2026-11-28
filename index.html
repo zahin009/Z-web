@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Daylight Moto 3D: Superbike</title>
+<title>Daylight Moto 3D: Highway Traffic</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
   body { background: #38bdf8; overflow: hidden; color: white; }
@@ -26,7 +26,7 @@
 </head>
 <body>
 <div id="hud">
-  <div class="card"><div class="lbl">DISTANCE SCORE</div><div class="val" id="sc">0</div></div>
+  <div class="card"><div class="lbl">HIGHWAY SCORE</div><div class="val" id="sc">0</div></div>
   <div class="card" style="border-left-color:#38bdf8; text-align:right;"><div class="lbl">TOP SPEED</div><div class="val" id="topSpd" style="color:#38bdf8;">0 KM/H</div></div>
 </div>
 <div id="tacho">
@@ -37,16 +37,18 @@
   <div class="bar"><div id="nos"></div></div>
 </div>
 <div id="ov">
-  <h1>DAYLIGHT <span>MOTO 3D</span></h1>
-  <div class="sub">OPEN STRAIGHT HIGHWAY &bull; NO DRIFT</div>
+  <h1 id="ti">DAYLIGHT <span>MOTO 3D</span></h1>
+  <div class="sub">HIGHWAY TRAFFIC &bull; NO DRIFT</div>
+  <p id="fs" style="color:#facc15; font-size:20px; font-weight:bold; margin-bottom:10px;"></p>
   <p><b>W / Up</b> : Accelerator &nbsp;&bull;&nbsp; <b>S / Down</b> : Brake</p>
-  <p><b>A / D or Arrows</b> : Lean &amp; Steer &nbsp;&bull;&nbsp; <b>SHIFT / N</b> : Nitro Boost</p>
+  <p><b>A / D or Arrows</b> : Lean &amp; Dodge Traffic &nbsp;&bull;&nbsp; <b>SHIFT / N</b> : Nitro</p>
   <button id="btn" class="go">RIDE BIKE</button>
 </div>
 <canvas id="cv"></canvas>
 <script>
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var ov = document.getElementById('ov'), scEl = document.getElementById('sc'), topEl = document.getElementById('topSpd');
+  var ov = document.getElementById('ov'), ti = document.getElementById('ti'), fs = document.getElementById('fs');
+  var scEl = document.getElementById('sc'), topEl = document.getElementById('topSpd');
   var kmhEl = document.getElementById('kmh'), grEl = document.getElementById('gr'), rpmEl = document.getElementById('rpm'), nosEl = document.getElementById('nos');
   var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
   window.onresize = function() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; };
@@ -54,10 +56,12 @@
   var play = false, sc = 0, topSpd = 0, spd = 0, nos = 100, roadZ = 0;
   var bikeX = 0, bikeVx = 0, lean = 0;
   var kL = false, kR = false, kU = false, kB = false, kN = false;
+  var e1 = { x: -1.75, z: 650, c: '#0284c7' }, e2 = { x: 0, z: 1200, c: '#eab308' }, e3 = { x: 1.75, z: 1750, c: '#a855f7' };
 
   document.getElementById('btn').onclick = function() {
-    ov.style.display = 'none'; play = true; sc = 0; spd = 8; nos = 100;
+    ov.style.display = 'none'; play = true; sc = 0; spd = 9; nos = 100;
     bikeX = 0; bikeVx = 0; lean = 0;
+    e1.z = 650; e2.z = 1200; e3.z = 1750;
     loop();
   };
 
@@ -124,19 +128,40 @@
     }
   }
 
+  function updateTraffic(e) {
+    e.z -= (spd - 7);
+    if (e.z < -260) { e.z = 1650 + Math.random() * 350; var r = Math.floor(Math.random() * 3); e.x = r === 0 ? -1.75 : (r === 1 ? 0 : 1.75); }
+    if (e.z > 2000) e.z = -240;
+
+    if (e.z > -250 && e.z < 1800) {
+      var p = project(e.x, 0, e.z), s = p.s * 145;
+      if (s >= 4) {
+        ctx.save(); ctx.translate(p.x, p.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 0, s*0.6, s*0.12, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = '#090d16'; ctx.fillRect(-s*0.56, -s*0.18, s*0.18, s*0.2); ctx.fillRect(s*0.38, -s*0.18, s*0.18, s*0.2);
+        ctx.fillStyle = e.c; ctx.beginPath(); ctx.moveTo(-s*0.55, -s*0.08); ctx.lineTo(-s*0.48, -s*0.36); ctx.lineTo(s*0.48, -s*0.36); ctx.lineTo(s*0.55, -s*0.08); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(-s*0.38, -s*0.36); ctx.lineTo(-s*0.28, -s*0.58); ctx.lineTo(s*0.28, -s*0.58); ctx.lineTo(s*0.38, -s*0.36); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(-s*0.45, -s*0.26, s*0.24, s*0.07); ctx.fillRect(s*0.21, -s*0.26, s*0.24, s*0.07);
+        ctx.restore();
+      }
+    }
+
+    if (e.z < -125 && e.z > -215 && Math.abs(bikeX - e.x) < 0.72) {
+      play = false; ov.style.display = 'flex';
+      ti.innerHTML = "BIKE <span>CRASHED!</span>";
+      fs.innerText = "SCORE: " + Math.floor(sc) + "  |  TOP SPEED: " + topSpd + " KM/H";
+    }
+  }
+
   function drawSuperbike() {
     var px = W / 2 + bikeX * 95, py = H * 0.82;
     var isBoosting = kN && nos > 1 && spd > 5;
 
     ctx.save(); ctx.translate(px, py); ctx.rotate(lean);
 
-    // Ground Contact Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0, 32, 26, 10, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#090d16'; ctx.fillRect(-12, -2, 24, 34);
 
-    // Rear Fat Tire
-    ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-12, -2, 24, 34, 6) : ctx.fillRect(-12, -2, 24, 34); ctx.fill();
-
-    // Exhaust Pipe & Nitro Flame
     ctx.fillStyle = '#cbd5e1'; ctx.fillRect(10, 6, 7, 16);
     if (isBoosting || (kU && spd > 8)) {
       var flm = isBoosting ? (26 + Math.random() * 20) : (10 + Math.random() * 8);
@@ -144,21 +169,17 @@
       ctx.beginPath(); ctx.moveTo(10, 22); ctx.lineTo(17, 22); ctx.lineTo(13.5, 22 + flm); ctx.fill();
     }
 
-    // Sport Fairing & Tail Cowl
     ctx.fillStyle = '#ef4444'; ctx.beginPath();
     ctx.moveTo(-20, 4); ctx.lineTo(-14, -26); ctx.lineTo(14, -26); ctx.lineTo(20, 4); ctx.fill();
     ctx.fillStyle = '#dc2626'; ctx.beginPath();
     ctx.moveTo(-12, -4); ctx.lineTo(-8, -22); ctx.lineTo(8, -22); ctx.lineTo(12, -4); ctx.fill();
 
-    // LED Tail Light
     ctx.fillStyle = kB ? '#ffffff' : '#ff1e1e';
     ctx.fillRect(-8, -14, 16, 4);
 
-    // Handlebars & Mirrors
     ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(-26, -34); ctx.lineTo(26, -34); ctx.stroke();
 
-    // Rider Suit & Racing Helmet
     ctx.fillStyle = '#1e293b'; ctx.beginPath();
     ctx.moveTo(-18, -16); ctx.lineTo(-15, -48); ctx.lineTo(15, -48); ctx.lineTo(18, -16); ctx.fill();
     ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, -56, 13, 0, 6.28); ctx.fill();
@@ -180,7 +201,6 @@
       else { spd *= 0.985; if (spd < 0.2) spd = 0; }
     }
 
-    // Pure Grip Lean Steering (No Drift)
     var steer = Math.min(1, spd / 8);
     var tf = 0.0055 * steer;
     if (kL) bikeVx -= tf;
@@ -192,6 +212,18 @@
     lean += (bikeVx * 4.5 - lean) * 0.18;
 
     drawWorld();
+
+    if (e1.z >= e2.z && e1.z >= e3.z) {
+      updateTraffic(e1);
+      if (e2.z >= e3.z) { updateTraffic(e2); updateTraffic(e3); } else { updateTraffic(e3); updateTraffic(e2); }
+    } else if (e2.z >= e1.z && e2.z >= e3.z) {
+      updateTraffic(e2);
+      if (e1.z >= e3.z) { updateTraffic(e1); updateTraffic(e3); } else { updateTraffic(e3); updateTraffic(e1); }
+    } else {
+      updateTraffic(e3);
+      if (e1.z >= e2.z) { updateTraffic(e1); updateTraffic(e2); } else { updateTraffic(e2); updateTraffic(e1); }
+    }
+
     drawSuperbike();
 
     sc += spd * 0.02;
