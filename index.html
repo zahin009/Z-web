@@ -1,306 +1,139 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Drift Car Racing Game</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: Arial, sans-serif;
-        }
-        body {
-            background-color: #121619;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            color: white;
-            overflow: hidden;
-        }
-        #hud {
-            display: flex;
-            gap: 25px;
-            margin-bottom: 10px;
-            background: #1e272e;
-            padding: 10px 25px;
-            border-radius: 8px;
-            font-size: 18px;
-            font-weight: bold;
-        }
-        .highlight {
-            color: #ffdd59;
-        }
-        .drift-text {
-            color: #0be881;
-        }
-        #gameBox {
-            position: relative;
-            width: 420px;
-            height: 600px;
-        }
-        canvas {
-            background-color: #2f3640;
-            border-left: 8px dashed #f5f6fa;
-            border-right: 8px dashed #f5f6fa;
-            display: block;
-        }
-        #overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 420px;
-            height: 600px;
-            background: rgba(18, 22, 25, 0.92);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 25px;
-            z-index: 20;
-        }
-        h1 {
-            color: #ff3f34;
-            margin-bottom: 12px;
-            font-size: 32px;
-            text-transform: uppercase;
-        }
-        p {
-            font-size: 15px;
-            color: #d2dae2;
-            margin-bottom: 10px;
-            line-height: 1.5;
-        }
-        button {
-            margin-top: 20px;
-            padding: 14px 36px;
-            font-size: 18px;
-            font-weight: bold;
-            background-color: #05c46b;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            text-transform: uppercase;
-        }
-        button:hover {
-            background-color: #0be881;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drift Car Racing</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+  body { background: #121619; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; color: white; overflow: hidden; }
+  #hud { display: flex; gap: 25px; margin-bottom: 10px; background: #1e272e; padding: 10px 25px; border-radius: 8px; font-size: 18px; font-weight: bold; }
+  .y { color: #ffdd59; } .g { color: #0be881; }
+  #box { position: relative; width: 420px; height: 600px; }
+  canvas { background: #2f3640; border-left: 8px dashed #f5f6fa; border-right: 8px dashed #f5f6fa; display: block; }
+  #ov { position: absolute; top: 0; left: 0; width: 420px; height: 600px; background: rgba(18,22,25,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 25px; z-index: 20; }
+  h1 { color: #ff3f34; margin-bottom: 12px; font-size: 32px; }
+  p { font-size: 15px; color: #d2dae2; margin-bottom: 10px; }
+  button { margin-top: 20px; padding: 14px 36px; font-size: 18px; font-weight: bold; background: #05c46b; color: white; border: none; border-radius: 6px; cursor: pointer; }
+  button:hover { background: #0be881; }
+</style>
 </head>
 <body>
-
-    <div id="hud">
-        <div>SCORE: <span id="score" class="highlight">0</span></div>
-        <div>DRIFT BONUS: <span id="driftScore" class="drift-text">0</span></div>
+  <div id="hud">
+    <div>SCORE: <span id="sc" class="y">0</span></div>
+    <div>DRIFT: <span id="dr" class="g">0</span></div>
+  </div>
+  <div id="box">
+    <div id="ov">
+      <h1 id="ti">DRIFT RACING</h1>
+      <p id="fs" class="y" style="font-size: 18px; font-weight: bold;"></p>
+      <p><b>Left / Right Arrow or A / D:</b> Steer Car</p>
+      <p><b>Hold SPACEBAR:</b> Drift & Earn Bonus!</p>
+      <button onclick="start()">START RACE</button>
     </div>
+    <canvas id="cv" width="420" height="600"></canvas>
+  </div>
 
-    <div id="gameBox">
-        <div id="overlay">
-            <h1 id="title">Drift Racing</h1>
-            <p id="finalScore" style="font-size: 18px; color: #ffdd59; font-weight: bold;"></p>
-            <p><strong>Left / Right Arrow or A / D:</strong> Steer Car</p>
-            <p><strong>Hold SPACEBAR:</strong> Activate <strong>DRIFT</strong> for bonus points!</p>
-            <button type="button" onclick="startGame()">START RACE</button>
-        </div>
-        <canvas id="gameCanvas" width="420" height="600"></canvas>
-    </div>
+<script>
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var ov = document.getElementById('ov'), ti = document.getElementById('ti'), fs = document.getElementById('fs');
+  var scEl = document.getElementById('sc'), drEl = document.getElementById('dr');
+  var play = false, sc = 0, dr = 0, spd = 6, off = 0;
+  var cx = 210, cy = 490, vx = 0, ang = 0, drift = false;
+  var kL = false, kR = false, kD = false;
+  var en = new Array(), sk = new Array(), pt = new Array();
 
-    <script>
-        var canvas = document.getElementById('gameCanvas');
-        var ctx = canvas.getContext('2d');
-        var overlay = document.getElementById('overlay');
-        var titleEl = document.getElementById('title');
-        var finalScoreEl = document.getElementById('finalScore');
-        var scoreEl = document.getElementById('score');
-        var driftScoreEl = document.getElementById('driftScore');
+  window.onkeydown = function(e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') kL = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') kR = true;
+    if (e.code === 'Space' || e.keyCode === 32) { kD = true; e.preventDefault(); }
+  };
+  window.onkeyup = function(e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') kL = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') kR = false;
+    if (e.code === 'Space' || e.keyCode === 32) kD = false;
+  };
 
-        var isPlaying = false;
-        var score = 0;
-        var driftBonus = 0;
-        var roadSpeed = 6;
-        var roadOffset = 0;
+  function start() {
+    ov.style.display = 'none'; play = true; sc = 0; dr = 0; spd = 6;
+    cx = 210; vx = 0; ang = 0;
+    en = new Array(); sk = new Array(); pt = new Array();
+    requestAnimationFrame(loop);
+  }
 
-        var carX = 210;
-        var carY = 490;
-        var carW = 36;
-        var carH = 66;
-        var carVx = 0;
-        var carAngle = 0;
-        var isDrifting = false;
+  function over() {
+    play = false; ov.style.display = 'flex'; ti.innerText = "GAME OVER!";
+    fs.innerText = "Total: " + Math.floor(sc + dr) + " (Drift: " + Math.floor(dr) + ")";
+  }
 
-        var keyLeft = false;
-        var keyRight = false;
-        var keyDrift = false;
+  function loop() {
+    if (!play) return;
+    ctx.clearRect(0, 0, 420, 600);
 
-        var enemies = new Array();
-        var skidMarks = new Array();
-        var particles = new Array();
+    off += spd; if (off >= 80) off = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (var y = -80 + off; y < 600; y += 80) { ctx.fillRect(137, y, 6, 40); ctx.fillRect(277, y, 6, 40); }
 
-        window.addEventListener('keydown', function(e) {
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyLeft = true;
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyRight = true;
-            if (e.code === 'Space' || e.keyCode === 32) {
-                keyDrift = true;
-                e.preventDefault();
-            }
-        });
+    var tf = kD ? 0.75 : 0.55, fr = kD ? 0.94 : 0.85;
+    if (kL) vx -= tf; if (kR) vx += tf;
+    vx *= fr; cx += vx;
+    if (cx < 25) { cx = 25; vx = 0; } if (cx > 395) { cx = 395; vx = 0; }
 
-        window.addEventListener('keyup', function(e) {
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyLeft = false;
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyRight = false;
-            if (e.code === 'Space' || e.keyCode === 32) keyDrift = false;
-        });
+    var ta = kD ? vx * 0.085 : vx * 0.035;
+    ang += (ta - ang) * 0.2;
+    drift = kD && Math.abs(vx) > 2.2;
+    if (drift) {
+      dr += 0.5;
+      var lx = cx - Math.cos(ang)*14 - Math.sin(ang)*28, ly = cy - Math.sin(ang)*14 + Math.cos(ang)*28;
+      var rx = cx + Math.cos(ang)*14 - Math.sin(ang)*28, ry = cy + Math.sin(ang)*14 + Math.cos(ang)*28;
+      sk.push({ x1: lx, y1: ly, x2: rx, y2: ry, a: 0.7 });
+      pt.push({ x: (Math.random()>0.5?lx:rx), y: ly, s: 6, a: 0.6, vx: (Math.random()-0.5)*2, vy: spd*0.5 });
+    }
 
-        function startGame() {
-            overlay.style.display = 'none';
-            isPlaying = true;
-            score = 0;
-            driftBonus = 0;
-            roadSpeed = 6;
-            carX = 210;
-            carVx = 0;
-            carAngle = 0;
-            enemies = new Array();
-            skidMarks = new Array();
-            particles = new Array();
-            requestAnimationFrame(gameLoop);
-        }
+    for (var j = sk.length - 1; j >= 0; j--) {
+      var m = sk.at(j); m.y1 += spd; m.y2 += spd; m.a -= 0.008;
+      ctx.fillStyle = "rgba(15,15,15," + m.a + ")";
+      ctx.fillRect(m.x1-3, m.y1, 6, 8); ctx.fillRect(m.x2-3, m.y2, 6, 8);
+      if (m.y1 > 600 || m.a <= 0) sk.splice(j, 1);
+    }
 
-        function gameOver() {
-            isPlaying = false;
-            overlay.style.display = 'flex';
-            titleEl.innerText = "GAME OVER!";
-            finalScoreEl.innerText = "Total Score: " + Math.floor(score + driftBonus) + " (Drift: " + Math.floor(driftBonus) + ")";
-        }
+    for (var k = pt.length - 1; k >= 0; k--) {
+      var p = pt.at(k); p.x += p.vx; p.y += p.vy; p.s += 0.3; p.a -= 0.025;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.28);
+      ctx.fillStyle = "rgba(220,220,220," + p.a + ")"; ctx.fill();
+      if (p.a <= 0) pt.splice(k, 1);
+    }
 
-        function getRandomLane() {
-            var r = Math.floor(Math.random() * 3);
-            if (r === 0) return 70;
-            if (r === 1) return 210;
-            return 350;
-        }
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    ctx.fillStyle = '#ff3f34'; ctx.fillRect(-18, -33, 36, 66);
+    ctx.fillStyle = '#1e272e'; ctx.fillRect(-14, -21, 28, 16); ctx.fillRect(-13, 15, 26, 10);
+    ctx.fillStyle = '#ffdd59'; ctx.fillRect(-14, -33, 7, 4); ctx.fillRect(7, -33, 7, 4);
+    ctx.restore();
 
-        function getRandomColor() {
-            var r = Math.floor(Math.random() * 4);
-            if (r === 0) return '#0fbcf9';
-            if (r === 1) return '#ffd32a';
-            if (r === 2) return '#be2edd';
-            return '#ff9f1a';
-        }
+    if (Math.random() < 0.025) {
+      var r = Math.floor(Math.random() * 3), lx = r === 0 ? 70 : (r === 1 ? 210 : 350), ok = true;
+      for (var c = 0; c < en.length; c++) if (en.at(c).y <= 140) ok = false;
+      if (ok) {
+        var cl = Math.floor(Math.random() * 4);
+        var col = cl === 0 ? '#0fbcf9' : (cl === 1 ? '#ffd32a' : (cl === 2 ? '#be2edd' : '#ff9f1a'));
+        en.push({ x: lx, y: -80, s: spd * 0.65, c: col });
+      }
+    }
 
-        function drawRoad() {
-            roadOffset += roadSpeed;
-            if (roadOffset >= 80) roadOffset = 0;
+    for (var i = en.length - 1; i >= 0; i--) {
+      var e = en.at(i); e.y += e.s;
+      ctx.fillStyle = e.c; ctx.fillRect(e.x - 18, e.y - 33, 36, 66);
+      ctx.fillStyle = '#1e272e'; ctx.fillRect(e.x - 14, e.y + 7, 28, 14);
+      if (Math.abs(cx - e.x) < 30 && Math.abs(cy - e.y) < 55) over();
+      if (e.y > 680) en.splice(i, 1);
+    }
 
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-            for (var y = -80 + roadOffset; y < 600; y += 80) {
-                ctx.fillRect(137, y, 6, 40);
-                ctx.fillRect(277, y, 6, 40);
-            }
-        }
+    sc += 0.15; spd += 0.0015;
+    scEl.innerText = Math.floor(sc); drEl.innerText = Math.floor(dr);
+    requestAnimationFrame(loop);
+  }
+</script>
+</body>
+</html>
 
-        function handleDriftEffects() {
-            if (isDrifting) {
-                var rearOffset = carH / 2 - 5;
-                var leftWheelX = carX - Math.cos(carAngle) * 14 - Math.sin(carAngle) * rearOffset;
-                var leftWheelY = carY - Math.sin(carAngle) * 14 + Math.cos(carAngle) * rearOffset;
-                var rightWheelX = carX + Math.cos(carAngle) * 14 - Math.sin(carAngle) * rearOffset;
-                var rightWheelY = carY + Math.sin(carAngle) * 14 + Math.cos(carAngle) * rearOffset;
-
-                skidMarks.push({ x1: leftWheelX, y1: leftWheelY, x2: rightWheelX, y2: rightWheelY, alpha: 0.7 });
-
-                for (var i = 0; i < 2; i++) {
-                    var smokeX = (Math.random() > 0.5 ? leftWheelX : rightWheelX) + (Math.random() * 8 - 4);
-                    particles.push({
-                        x: smokeX,
-                        y: leftWheelY,
-                        size: Math.random() * 6 + 4,
-                        alpha: 0.6,
-                        vx: (Math.random() - 0.5) * 2,
-                        vy: roadSpeed * 0.5
-                    });
-                }
-            }
-
-            for (var j = skidMarks.length - 1; j >= 0; j--) {
-                var mark = skidMarks.at(j);
-                mark.y1 += roadSpeed;
-                mark.y2 += roadSpeed;
-                mark.alpha -= 0.008;
-
-                ctx.fillStyle = "rgba(15, 15, 15, " + mark.alpha + ")";
-                ctx.fillRect(mark.x1 - 3, mark.y1, 6, 8);
-                ctx.fillRect(mark.x2 - 3, mark.y2, 6, 8);
-
-                if (mark.y1 > 600 || mark.alpha <= 0) {
-                    skidMarks.splice(j, 1);
-                }
-            }
-
-            for (var k = particles.length - 1; k >= 0; k--) {
-                var p = particles.at(k);
-                p.x += p.vx;
-                p.y += p.vy;
-                p.size += 0.3;
-                p.alpha -= 0.025;
-
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fillStyle = "rgba(220, 220, 220, " + p.alpha + ")";
-                ctx.fill();
-
-                if (p.alpha <= 0) {
-                    particles.splice(k, 1);
-                }
-            }
-        }
-
-        function updateAndDrawCar() {
-            var turnForce = keyDrift ? 0.75 : 0.55;
-            var friction = keyDrift ? 0.94 : 0.85;
-
-            if (keyLeft) carVx -= turnForce;
-            if (keyRight) carVx += turnForce;
-
-            carVx *= friction;
-            carX += carVx;
-
-            if (carX < 25) { carX = 25; carVx = 0; }
-            if (carX > 395) { carX = 395; carVx = 0; }
-
-            var targetAngle = keyDrift ? carVx * 0.085 : carVx * 0.035;
-            carAngle += (targetAngle - carAngle) * 0.2;
-
-            isDrifting = keyDrift && Math.abs(carVx) > 2.2;
-            if (isDrifting) {
-                driftBonus += 0.5;
-            }
-
-            handleDriftEffects();
-
-            ctx.save();
-            ctx.translate(carX, carY);
-            ctx.rotate(carAngle);
-
-            ctx.fillStyle = '#ff3f34';
-            ctx.fillRect(-carW / 2, -carH / 2, carW, carH);
-
-            ctx.fillStyle = '#1e272e';
-            ctx.fillRect(-carW / 2 + 4, -carH / 2 + 12, carW - 8, 16);
-
-            ctx.fillRect(-carW / 2 + 5, carH / 2 - 18, carW - 10, 10);
-            ctx.fillStyle = '#111111';
-            ctx.fillRect(-carW / 2 - 2, carH / 2 - 4, carW + 4, 5);
-
-            ctx.fillStyle = '#ffdd59';
-            ctx.fillRect(-carW / 2 + 4, -carH / 2, 7, 4);
-            ctx.fillRect(carW / 2 - 11, -carH / 2, 7, 4);
-
-            ctx.restore();
-        }
 
