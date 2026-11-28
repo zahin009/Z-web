@@ -1,276 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>3D Open World: Traffic & Respawn</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-  body { background: #0f172a; overflow: hidden; color: white; }
-  canvas { display: block; width: 100vw; height: 100vh; }
-  #hud { position: absolute; top: 18px; left: 24px; right: 24px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
-  .box { background: rgba(15, 23, 42, 0.82); border-left: 4px solid #a3e635; padding: 10px 20px; border-radius: 6px; }
-  .lbl { font-size: 10px; color: #94a3b8; letter-spacing: 1.5px; font-weight: bold; }
-  .val { font-size: 24px; font-weight: bold; color: #ffffff; }
-  #speedo { position: absolute; bottom: 24px; right: 24px; background: rgba(15, 23, 42, 0.85); padding: 14px 22px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); text-align: right; z-index: 10; }
-  #kmh { font-size: 42px; font-weight: bold; font-style: italic; line-height: 1; }
-  #flash { position: absolute; inset: 0; background: rgba(239, 68, 68, 0.65); display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 900; font-style: italic; letter-spacing: 3px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 15; }
-  #menu { position: absolute; inset: 0; background: rgba(2, 6, 23, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 20; padding: 20px; }
-  h1 { font-size: 44px; font-style: italic; letter-spacing: 2px; margin-bottom: 10px; }
-  h1 span { color: #a3e635; }
-  .cars { display: flex; gap: 12px; margin: 14px 0 18px; }
-  .cBtn { padding: 10px 18px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; font-weight: bold; font-size: 13px; background: #1e293b; color: white; }
-  .cBtn.active { border-color: #a3e635; background: rgba(163, 230, 53, 0.2); }
-  p { color: #cbd5e1; font-size: 15px; margin: 5px 0; }
-  button.go { margin-top: 20px; padding: 15px 48px; font-size: 20px; font-weight: bold; background: linear-gradient(90deg, #84cc16, #22c55e); color: #090d16; border: none; border-radius: 8px; cursor: pointer; }
-</style>
+    <meta charset="UTF-8">
+    <title>Mini Vice City Web</title>
+    <style>
+        body { margin: 0; overflow: hidden; }
+        canvas { display: block; }
+        #info {
+            position: absolute; top: 10px; left: 10px; color: white;
+            font-family: Arial, sans-serif; background: rgba(0,0,0,0.5); padding: 10px;
+        }
+    </style>
 </head>
 <body>
-<div id="flash">CRASHED! RESPAWNING...</div>
-<div id="hud">
-  <div class="box"><div class="lbl">CHECKPOINTS</div><div class="val" id="pts">0</div></div>
-  <div class="box" style="border-left-color:#38bdf8; text-align:right;"><div class="lbl">TRAFFIC MODE</div><div class="val" style="color:#38bdf8;">OPEN CITY 3D</div></div>
-</div>
-<div id="speedo">
-  <div id="kmh">0</div>
-  <div class="lbl" style="margin-top:4px; color:#a3e635;">KM/H &bull; <span id="gear">D</span></div>
-</div>
-<div id="menu">
-  <h1>3D CITY <span>TRAFFIC DRIVE</span></h1>
-  <div class="cars">
-    <div class="cBtn active" id="cNike" onclick="pickCar('nike')">Nike Volt Edition</div>
-    <div class="cBtn" id="cRed" onclick="pickCar('red')">Red Hypercar</div>
-    <div class="cBtn" id="cBlue" onclick="pickCar('blue')">Blue GT</div>
-  </div>
-  <p><b>W</b> : Forward &nbsp;&bull;&nbsp; <b>S</b> : Reverse / Brake &nbsp;&bull;&nbsp; <b>A / D</b> : Steer</p>
-  <p>Hitting traffic cars will <b>Respawn</b> your car back on the road!</p>
-  <button class="go" onclick="startGame()">DRIVE NOW</button>
-</div>
-<canvas id="gl"></canvas>
-<script>
-  var cv = document.getElementById('gl'), gl = cv.getContext('webgl');
-  var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
-  gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST);
+    <div id="info">Use W, A, S, D or Arrow Keys to Move</div>
+    <script src="https://cloudflare.com"></script>
+    <script>
+        // সিন, ক্যামেরা ও রেন্ডারার তৈরি
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB); // আকাশের রঙ
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
 
-  var vs = "attribute vec3 p; attribute vec3 n; uniform mat4 m; uniform mat4 normMat; varying vec3 vNorm; void main(){ gl_Position = m * vec4(p, 1.0); vNorm = mat3(normMat) * n; }";
-  var fs = "precision mediump float; uniform vec3 c; varying vec3 vNorm; void main(){ vec3 light = normalize(vec3(0.5, 1.0, 0.4)); float diff = max(dot(normalize(vNorm), light), 0.35); gl_FragColor = vec4(c * diff, 1.0); }";
-  function sh(t, s){ var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
-  var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(pr); gl.useProgram(pr);
+        // আলো যোগ করা
+        const light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(10, 20, 10);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x404040));
 
-  var pLoc = gl.getAttribLocation(pr, "p"), nLoc = gl.getAttribLocation(pr, "n");
-  var mLoc = gl.getUniformLocation(pr, "m"), nmLoc = gl.getUniformLocation(pr, "normMat"), cLoc = gl.getUniformLocation(pr, "c");
+        // রাস্তা বা গ্রাউন্ড তৈরি
+        const groundGeo = new THREE.PlaneGeometry(200, 200);
+        const groundMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
 
-  var cubeData = new Float32Array([
-    -1,-1,1,0,0,1, 1,-1,1,0,0,1, 1,1,1,0,0,1, -1,-1,1,0,0,1, 1,1,1,0,0,1, -1,1,1,0,0,1,
-    -1,-1,-1,0,0,-1, -1,1,-1,0,0,-1, 1,1,-1,0,0,-1, -1,-1,-1,0,0,-1, 1,1,-1,0,0,-1, 1,-1,-1,0,0,-1,
-    -1,1,-1,0,1,0, -1,1,1,0,1,0, 1,1,1,0,1,0, -1,1,-1,0,1,0, 1,1,1,0,1,0, 1,1,-1,0,1,0,
-    -1,-1,-1,0,-1,0, 1,-1,-1,0,-1,0, 1,-1,1,0,-1,0, -1,-1,-1,0,-1,0, 1,-1,1,0,-1,0, -1,-1,1,0,-1,0,
-    1,-1,-1,1,0,0, 1,1,-1,1,0,0, 1,1,1,1,0,0, 1,-1,-1,1,0,0, 1,1,1,1,0,0, 1,-1,1,1,0,0,
-    -1,-1,-1,-1,0,0, -1,-1,1,-1,0,0, -1,1,1,-1,0,0, -1,-1,-1,-1,0,0, -1,1,1,-1,0,0, -1,1,-1,-1,0,0
-  ]);
-  var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, cubeData, gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(pLoc); gl.vertexAttribPointer(pLoc, 3, gl.FLOAT, false, 24, 0);
-  gl.enableVertexAttribArray(nLoc); gl.vertexAttribPointer(nLoc, 3, gl.FLOAT, false, 24, 12);
+        // প্লেয়ার তৈরি (একটি গোলাপি বক্স - Vice City থিম)
+        const playerGeo = new THREE.BoxGeometry(1, 2, 1);
+        const playerMat = new THREE.MeshLambertMaterial({ color: 0xff1493 });
+        const player = new THREE.Mesh(playerGeo, playerMat);
+        player.position.y = 1;
+        scene.add(player);
 
-  function mul(a, b) {
-    var r = new Float32Array(16);
-    for(var i=0;i<4;i++) for(var j=0;j<4;j++) r[i*4+j] = a[i*4]*b[j] + a[i*4+1]*b[4+j] + a[i*4+2]*b[8+j] + a[i*4+3]*b[12+j];
-    return r;
-  }
-  function persp(fov, asp, n, f) {
-    var t = 1 / Math.tan(fov / 2);
-    return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,(2*f*n)/(n-f),0]);
-  }
-  function tr(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
-  function sc(x, y, z) { return new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1]); }
-  function ry(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
-  function rx(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
-  var vpMat;
-  function drawBox(x, y, z, w, h, d, ang, col) {
-    var rot = ry(ang);
-    var m = mul(sc(w/2, h/2, d/2), mul(rot, tr(x, y, z)));
-    gl.uniformMatrix4fv(mLoc, false, mul(m, vpMat));
-    gl.uniformMatrix4fv(nmLoc, false, rot);
-    gl.uniform3fv(cLoc, col);
-    gl.drawArrays(gl.TRIANGLES, 0, 36);
-  }
+        // শহরের বিল্ডিং তৈরি
+        const buildingGeo = new THREE.BoxGeometry(6, 15, 6);
+        const buildingMat = new THREE.MeshLambertMaterial({ color: 0x00ffff });
+        for (let i = -40; i <= 40; i += 20) {
+            if (i === 0) continue;
+            const b1 = new THREE.Mesh(buildingGeo, buildingMat);
+            b1.position.set(i, 7.5, -15);
+            scene.add(b1);
 
-  var carTheme = 'nike';
-  function pickCar(t) {
-    carTheme = t;
-    document.getElementById('cNike').className = t === 'nike' ? 'cBtn active' : 'cBtn';
-    document.getElementById('cRed').className = t === 'red' ? 'cBtn active' : 'cBtn';
-    document.getElementById('cBlue').className = t === 'blue' ? 'cBtn active' : 'cBtn';
-  }
-
-  var run = false, respawning = false, pts = 0, keys = {};
-  var car = { x: 0, z: 12, a: 0, s: 0, steer: 0 };
-  var cp = { x: 0, z: -48 };
-
-  var traffic = [
-    { x: -3.2, z: -25, a: 0, s: 0.35, col: [0.95, 0.95, 0.98] },
-    { x: 3.2, z: -70, a: Math.PI, s: 0.32, col: [0.2, 0.65, 0.95] },
-    { x: 44.8, z: 30, a: 0, s: 0.36, col: [0.98, 0.75, 0.15] },
-    { x: -44.8, z: -40, a: Math.PI, s: 0.34, col: [0.75, 0.35, 0.95] },
-    { x: 30, z: -3.2, a: Math.PI/2, s: 0.35, col: [0.92, 0.25, 0.25] },
-    { x: -30, z: 3.2, a: -Math.PI/2, s: 0.33, col: [0.25, 0.85, 0.55] }
-  ];
-
-  var buildings = [
-    {x:-24,z:-24,w:16,h:22,d:16,c:[0.85,0.35,0.25]}, {x:24,z:-24,w:16,h:28,d:16,c:[0.2,0.55,0.85]},
-    {x:-24,z:24,w:16,h:18,d:16,c:[0.9,0.75,0.2]},   {x:24,z:24,w:16,h:24,d:16,c:[0.25,0.75,0.45]},
-    {x:-72,z:-24,w:18,h:30,d:18,c:[0.55,0.35,0.85]},{x:72,z:-24,w:18,h:20,d:18,c:[0.9,0.45,0.65]},
-    {x:-72,z:24,w:18,h:25,d:18,c:[0.25,0.75,0.8]},  {x:72,z:24,w:18,h:26,d:18,c:[0.85,0.55,0.25]}
-  ];
-
-  window.onkeydown = function(e) { keys[e.key.toLowerCase()] = true; };
-  window.onkeyup = function(e) { keys[e.key.toLowerCase()] = false; };
-  window.onresize = function() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; gl.viewport(0, 0, W, H); };
-
-  function triggerRespawn() {
-    if (respawning) return;
-    respawning = true;
-    car.s = 0;
-    var fl = document.getElementById('flash');
-    fl.style.opacity = 1;
-    setTimeout(function() {
-      car.x = 0;
-      car.z = 16;
-      car.a = 0;
-      car.s = 0;
-      car.steer = 0;
-      // Move nearby traffic away from spawn point
-      for (var t = 0; t < traffic.length; t++) {
-        if (Math.hypot(traffic[t].x - car.x, traffic[t].z - car.z) < 25) {
-          traffic[t].z -= 55;
+            const b2 = new THREE.Mesh(buildingGeo, buildingMat);
+            b2.position.set(i, 7.5, 15);
+            scene.add(b2);
         }
-      }
-      fl.style.opacity = 0;
-      respawning = false;
-    }, 850);
-  }
 
-  function startGame() { document.getElementById('menu').style.display = 'none'; run = true; loop(); }
+        // কীবোর্ড কন্ট্রোল
+        const keys = {};
+        window.addEventListener('keydown', (e) => keys[e.key.toLowerCase()] = true);
+        window.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
 
-  function loop() {
-    if (!run) return;
+        // গেম লুপ
+        function animate() {
+            requestAnimationFrame(animate);
 
-    // Update Traffic Cars
-    for (var t = 0; t < traffic.length; t++) {
-      var tc = traffic[t];
-      tc.x -= Math.sin(tc.a) * tc.s;
-      tc.z -= Math.cos(tc.a) * tc.s;
-      if (tc.x > 160) tc.x = -160; if (tc.x < -160) tc.x = 160;
-      if (tc.z > 160) tc.z = -160; if (tc.z < -160) tc.z = 160;
-    }
+            const speed = 0.2;
+            if (keys['w'] || keys['arrowup']) player.position.z -= speed;
+            if (keys['s'] || keys['arrowdown']) player.position.z += speed;
+            if (keys['a'] || keys['arrowleft']) player.position.x -= speed;
+            if (keys['d'] || keys['arrowright']) player.position.x += speed;
 
-    if (!respawning) {
-      if (keys['w'] || keys['arrowup']) car.s += 0.032;
-      else if (keys['s'] || keys['arrowdown']) car.s -= 0.038;
-      else car.s *= 0.96;
+            // ক্যামেরা প্লেয়ারকে অনুসরণ করবে
+            camera.position.set(player.position.x, player.position.y + 8, player.position.z + 12);
+            camera.lookAt(player.position);
 
-      if (keys[' ']) car.s *= 0.88;
-      car.s = Math.max(-0.45, Math.min(1.25, car.s));
-
-      var targetSteer = 0;
-      if (keys['a'] || keys['arrowleft']) targetSteer = 1;
-      if (keys['d'] || keys['arrowright']) targetSteer = -1;
-      car.steer += (targetSteer - car.steer) * 0.18;
-
-      if (Math.abs(car.s) > 0.015) car.a += car.steer * 0.042 * (car.s > 0 ? 1 : -1);
-
-      var nx = car.x - Math.sin(car.a) * car.s;
-      var nz = car.z - Math.cos(car.a) * car.s;
-
-      // Building Collision
-      var hitWall = false;
-      for (var i = 0; i < buildings.length; i++) {
-        var b = buildings[i];
-        if (Math.abs(nx - b.x) < b.w/2 + 1.3 && Math.abs(nz - b.z) < b.d/2 + 2.2) hitWall = true;
-      }
-      if (Math.abs(nx) > 165 || Math.abs(nz) > 165) hitWall = true;
-
-      if (hitWall) car.s = -car.s * 0.4;
-      else { car.x = nx; car.z = nz; }
-
-      // Traffic Collision -> Trigger Car Respawn
-      for (var t = 0; t < traffic.length; t++) {
-        var tc = traffic[t];
-        if (Math.hypot(car.x - tc.x, car.z - tc.z) < 3.4) {
-          triggerRespawn();
-          break;
+            renderer.render(scene, camera);
         }
-      }
-    }
-
-    gl.clearColor(0.45, 0.75, 0.98, 1.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    var camDist = 8.5, camH = 3.6;
-    var cx = car.x + Math.sin(car.a) * camDist;
-    var cz = car.z + Math.cos(car.a) * camDist;
-    var view = mul(tr(-cx, -camH, -cz), mul(ry(-car.a), rx(0.24)));
-    vpMat = mul(view, persp(1.05, W/H, 0.1, 350));
-
-    // Ground & Cross Roads
-    drawBox(0, -0.5, 0, 360, 1, 360, 0, [0.15, 0.58, 0.25]);
-    for (var r = -48; r <= 48; r += 48) {
-      drawBox(r, -0.43, 0, 16, 1, 340, 0, [0.6, 0.62, 0.65]);
-      drawBox(r, -0.41, 0, 12, 1, 340, 0, [0.18, 0.2, 0.25]);
-      drawBox(0, -0.42, r, 340, 1, 16, 0, [0.6, 0.62, 0.65]);
-      drawBox(0, -0.40, r, 340, 1, 12, 0, [0.18, 0.2, 0.25]);
-    }
-
-    for (var i = 0; i < buildings.length; i++) {
-      var b = buildings[i];
-      drawBox(b.x, b.h/2, b.z, b.w, b.h, b.d, 0, b.c);
-    }
-
-    // Draw Traffic Cars
-    for (var t = 0; t < traffic.length; t++) {
-      var tc = traffic[t];
-      drawBox(tc.x, 0.55, tc.z, 2.0, 0.6, 4.3, tc.a, tc.col);
-      drawBox(tc.x, 1.05, tc.z, 1.6, 0.48, 2.0, tc.a, [0.08, 0.1, 0.15]);
-    }
-
-    // Checkpoint
-    drawBox(cp.x, 1.2, cp.z, 2.6, 2.4, 2.6, performance.now()*0.003, [0.64, 0.9, 0.2]);
-    if (!respawning && Math.hypot(car.x - cp.x, car.z - cp.z) < 4.2) {
-      pts++; document.getElementById('pts').innerText = pts;
-      var spots = [-96, -48, 0, 48, 96];
-      cp.x = spots[Math.floor(Math.random() * 5)]; cp.z = spots[Math.floor(Math.random() * 5)];
-    }
-
-    // Player Car (Blinks slightly during respawn)
-    if (!respawning || Math.floor(performance.now() / 100) % 2 === 0) {
-      var bodyCol = [0.1, 0.12, 0.15], stripeCol = [0.64, 0.9, 0.21];
-      if (carTheme === 'red') { bodyCol = [0.92, 0.15, 0.15]; stripeCol = [0.95, 0.95, 0.95]; }
-      if (carTheme === 'blue') { bodyCol = [0.1, 0.45, 0.92]; stripeCol = [0.98, 0.8, 0.1]; }
-
-      var cosA = Math.cos(car.a), sinA = Math.sin(car.a);
-      drawBox(car.x, 0.55, car.z, 2.1, 0.6, 4.5, car.a, bodyCol);
-      drawBox(car.x, 0.86, car.z, 0.6, 0.04, 4.45, car.a, stripeCol);
-      drawBox(car.x, 1.05, car.z + cosA*0.15, 1.65, 0.5, 2.1, car.a, [0.06, 0.08, 0.12]);
-      drawBox(car.x + sinA*2.0, 1.15, car.z + cosA*2.0, 2.0, 0.1, 0.35, car.a, stripeCol);
-
-      var brakeCol = (keys['s'] || keys[' ']) ? [1.0, 0.1, 0.1] : [0.55, 0.05, 0.05];
-      drawBox(car.x + sinA*2.26, 0.65, car.z + cosA*2.26, 1.8, 0.16, 0.08, car.a, brakeCol);
-
-      var wx = [-1.05, 1.05, -1.05, 1.05], wz = [-1.35, -1.35, 1.35, 1.35];
-      for (var w = 0; w < 4; w++) {
-        var px = car.x + wx[w]*cosA + wz[w]*sinA;
-        var pz = car.z - wx[w]*sinA + wz[w]*cosA;
-        var wAng = car.a + (w < 2 ? car.steer * 0.35 : 0);
-        drawBox(px, 0.4, pz, 0.36, 0.8, 0.8, wAng, [0.08, 0.08, 0.1]);
-      }
-    }
-
-    var kmh = Math.floor(Math.abs(car.s) * 145);
-    document.getElementById('kmh').innerText = kmh;
-    document.getElementById('gear').innerText = car.s < -0.02 ? 'R' : 'D';
-
-    requestAnimationFrame(loop);
-  }
-</script>
+        animate();
+    </script>
 </body>
 </html>
