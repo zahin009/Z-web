@@ -2,63 +2,84 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>CarX Street Afternoon 3D</title>
+<title>CarX Street: Supra MK4 3D</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-  body { background: #1e293b; overflow: hidden; color: white; }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: #0f172a; overflow: hidden; color: white; }
   canvas { display: block; width: 100vw; height: 100vh; }
-  #topHud { position: absolute; top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
-  .box { background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255, 255, 255, 0.25); padding: 10px 20px; border-radius: 10px; backdrop-filter: blur(5px); }
-  .lbl { font-size: 11px; color: #e2e8f0; letter-spacing: 1px; }
-  .val { font-size: 22px; font-weight: bold; color: #facc15; }
-  #gauge { position: absolute; bottom: 20px; right: 25px; width: 170px; background: rgba(15, 23, 42, 0.85); border: 2px solid #f97316; border-radius: 14px; padding: 12px 16px; text-align: right; z-index: 10; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); }
-  #kmh { font-size: 36px; font-weight: 900; color: #ffffff; line-height: 1; }
-  #nitroWrap { width: 100%; height: 8px; background: #334155; border-radius: 4px; margin-top: 8px; overflow: hidden; }
-  #nitroBar { width: 60%; height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
-  #ov { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 20; padding: 20px; }
-  h1 { font-size: 42px; color: #f97316; letter-spacing: 2px; text-shadow: 0 2px 15px rgba(249, 115, 22, 0.6); margin-bottom: 6px; }
-  .sub { color: #38bdf8; font-size: 14px; letter-spacing: 2px; margin-bottom: 18px; font-weight: bold; }
-  p { color: #f1f5f9; font-size: 15px; margin-bottom: 6px; }
-  button { margin-top: 22px; padding: 15px 46px; font-size: 20px; font-weight: bold; background: linear-gradient(135deg, #f97316, #ea580c); color: white; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 20px rgba(249, 115, 22, 0.5); }
-  button:hover { transform: scale(1.05); }
+  #hud { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
+  .pill { background: linear-gradient(135deg, rgba(15,23,42,0.85), rgba(30,41,59,0.75)); border-left: 4px solid #f97316; padding: 10px 22px; border-radius: 6px; backdrop-filter: blur(8px); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+  .lbl { font-size: 10px; color: #94a3b8; letter-spacing: 1.5px; font-weight: 700; }
+  .val { font-size: 24px; font-weight: 900; color: #ffffff; }
+  #tacho { position: absolute; bottom: 22px; right: 25px; width: 195px; background: rgba(15, 23, 42, 0.88); border-radius: 16px; padding: 14px 18px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 10; backdrop-filter: blur(8px); }
+  #kmh { font-size: 42px; font-weight: 900; color: #fff; text-align: right; line-height: 1; font-style: italic; }
+  .barBg { width: 100%; height: 7px; background: #1e293b; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  #rpmBar { width: 0%; height: 100%; background: linear-gradient(90deg, #22c55e, #eab308, #ef4444); }
+  #nitroBar { width: 65%; height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  #ov { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, rgba(15,23,42,0.8), rgba(2,6,23,0.96)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 20; backdrop-filter: blur(6px); padding: 20px; }
+  h1 { font-size: 46px; font-weight: 900; font-style: italic; color: #ffffff; letter-spacing: 2px; text-shadow: 0 4px 25px rgba(249, 115, 22, 0.8); }
+  h1 span { color: #f97316; }
+  .tag { background: #f97316; color: #fff; padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 800; letter-spacing: 2px; margin: 8px 0 16px; }
+  .colors { display: flex; gap: 12px; margin: 10px 0 16px; }
+  .cBtn { padding: 8px 16px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.3); cursor: pointer; font-weight: bold; font-size: 13px; color: white; background: rgba(30,41,59,0.8); }
+  .cBtn.active { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.6); }
+  p { color: #e2e8f0; font-size: 15px; margin-bottom: 6px; }
+  button.go { margin-top: 20px; padding: 16px 52px; font-size: 20px; font-weight: 900; font-style: italic; background: linear-gradient(90deg, #f97316, #ef4444); color: white; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 8px 25px rgba(249, 115, 22, 0.5); transition: 0.2s; }
+  button.go:hover { transform: scale(1.06); }
 </style>
 </head>
 <body>
-<div id="topHud">
-  <div class="box"><div class="lbl">STREET REP</div><div class="val" id="sc">0</div></div>
-  <div class="box" style="text-align:right;"><div class="lbl">DRIFT POINTS</div><div class="val" id="dr" style="color:#4ade80;">0</div></div>
+<div id="hud">
+  <div class="pill"><div class="lbl">TOYOTA SUPRA MK4 REP</div><div class="val" id="sc">0</div></div>
+  <div class="pill" style="border-left-color:#38bdf8; text-align:right;"><div class="lbl">2JZ DRIFT SCORE</div><div class="val" id="dr" style="color:#38bdf8;">0</div></div>
 </div>
-<div id="gauge">
+<div id="tacho">
   <div id="kmh">0</div>
-  <div class="lbl" style="color:#f97316;">KM/H &nbsp;|&nbsp; NITRO [SHIFT]</div>
-  <div id="nitroWrap"><div id="nitroBar"></div></div>
+  <div class="lbl" style="text-align:right; margin-top:2px;">KM/H &bull; GEAR <span id="gear" style="color:#f97316;">1</span></div>
+  <div class="barBg"><div id="rpmBar"></div></div>
+  <div class="lbl" style="margin-top:8px; color:#38bdf8;">2JZ TWIN-TURBO [SHIFT]</div>
+  <div class="barBg"><div id="nitroBar"></div></div>
 </div>
 <div id="ov">
-  <h1 id="ti">CARX AFTERNOON 3D</h1>
-  <div class="sub">SUNNY HIGHWAY DRIFT EDITION</div>
-  <p id="fs" style="color:#facc15; font-size:20px; font-weight:bold; margin-bottom:10px;"></p>
-  <p><b>W / Up</b> : Gas &nbsp;|&nbsp; <b>S / Down</b> : Brake &nbsp;|&nbsp; <b>A / D</b> : Steer</p>
-  <p><b>SPACE</b> : Drift (Fills Nitro) &nbsp;|&nbsp; <b>SHIFT / N</b> : Nitrous Boost</p>
-  <button id="btn">START RACE</button>
+  <h1 id="ti">SUPRA <span>MK4</span></h1>
+  <div class="tag">CARX STREET 2JZ-GTE EDITION</div>
+  <p id="fs" style="color:#facc15; font-size:22px; font-weight:bold; margin-bottom:10px;"></p>
+  <div class="colors">
+    <div class="cBtn active" id="cWhite" onclick="setSupraColor('white')">White</div>
+    <div class="cBtn" id="cBlack" onclick="setSupraColor('black')">Midnight Black</div>
+    <div class="cBtn" id="cOrange" onclick="setSupraColor('orange')">F&amp;F Orange</div>
+  </div>
+  <p><b>W / Up</b> : Throttle &nbsp;&bull;&nbsp; <b>S / Down</b> : Brake &nbsp;&bull;&nbsp; <b>A / D</b> : Steer</p>
+  <p><b>SPACE</b> : Drift (Charges Nitro) &nbsp;&bull;&nbsp; <b>SHIFT / N</b> : Twin-Turbo Boost</p>
+  <button id="btn" class="go">DRIVE SUPRA</button>
 </div>
 <canvas id="cv"></canvas>
 <script>
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var ov = document.getElementById('ov'), ti = document.getElementById('ti'), fs = document.getElementById('fs');
-  var scEl = document.getElementById('sc'), drEl = document.getElementById('dr'), kmhEl = document.getElementById('kmh'), nBar = document.getElementById('nitroBar');
+  var scEl = document.getElementById('sc'), drEl = document.getElementById('dr'), kmhEl = document.getElementById('kmh');
+  var gearEl = document.getElementById('gear'), rpmBar = document.getElementById('rpmBar'), nBar = document.getElementById('nitroBar');
   var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
   window.onresize = function() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; };
 
-  var play = false, sc = 0, dr = 0, spd = 0, nitro = 60, roadZ = 0, curve = 0, targetCurve = 0, curveTimer = 0;
-  var carX = 0, carVx = 0, carAngle = 0;
+  var supraCol = 'white';
+  function setSupraColor(c) {
+    supraCol = c;
+    document.getElementById('cWhite').className = c === 'white' ? 'cBtn active' : 'cBtn';
+    document.getElementById('cBlack').className = c === 'black' ? 'cBtn active' : 'cBtn';
+    document.getElementById('cOrange').className = c === 'orange' ? 'cBtn active' : 'cBtn';
+  }
+
+  var play = false, sc = 0, dr = 0, spd = 0, nitro = 65, roadZ = 0, curve = 0, targetCurve = 0, curveTimer = 0;
+  var carX = 0, carVx = 0, carAngle = 0, camTilt = 0;
   var kL = false, kR = false, kU = false, kB = false, kD = false, kN = false;
-  var e1 = { x: -1.65, z: 650, c: '#0284c7' }, e2 = { x: 0, z: 1200, c: '#eab308' }, e3 = { x: 1.65, z: 1750, c: '#9333ea' };
-  var smokes = [];
+  var e1 = { x: -1.65, z: 650, c: '#0284c7' }, e2 = { x: 0, z: 1200, c: '#eab308' }, e3 = { x: 1.65, z: 1750, c: '#a855f7' };
+  var smokes = [], marks = [];
 
   document.getElementById('btn').onclick = function() {
-    ov.style.display = 'none'; play = true; sc = 0; dr = 0; spd = 10; nitro = 60;
-    carX = 0; carVx = 0; carAngle = 0; curve = 0; targetCurve = 0;
-    e1.z = 650; e2.z = 1200; e3.z = 1750; smokes = [];
+    ov.style.display = 'none'; play = true; sc = 0; dr = 0; spd = 10; nitro = 65;
+    carX = 0; carVx = 0; carAngle = 0; camTilt = 0; curve = 0; targetCurve = 0;
+    e1.z = 650; e2.z = 1200; e3.z = 1750; smokes = []; marks = [];
     loop();
   };
 
@@ -79,261 +100,57 @@
     if (e.code === 'Space' || e.keyCode === 32) kD = false;
   };
   function project(x, y, z) {
-    var fov = 320, safeZ = Math.max(-220, z), scale = fov / (fov + safeZ);
-    var bend = curve * Math.pow(Math.max(0, z) / 900, 2) * 350;
-    return { x: W / 2 + (x * 165 - carX * 95) * scale + bend, y: H * 0.42 + (140 - y) * scale, s: scale };
-  }
-
-  function draw3DBox(x, y, z, w, h, d, colTop, colSide) {
-    var p1 = project(x-w, y+h, z), p2 = project(x+w, y+h, z), p3 = project(x+w, y, z), p4 = project(x-w, y, z);
-    var p5 = project(x-w, y+h, z+d), p6 = project(x+w, y+h, z+d), p7 = project(x+w, y, z+d), p8 = project(x-w, y, z+d);
-    ctx.fillStyle = colSide; ctx.beginPath();
-    if (p1.x > W / 2) { ctx.moveTo(p1.x, p1.y); ctx.lineTo(p5.x, p5.y); ctx.lineTo(p8.x, p8.y); ctx.lineTo(p4.x, p4.y); }
-    else { ctx.moveTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p7.x, p7.y); ctx.lineTo(p3.x, p3.y); }
-    ctx.fill();
-    ctx.fillStyle = colTop; ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p5.x, p5.y); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.fill();
-  }
-
-  function drawWorld() {
-    var hz = H * 0.42;
-    // Bright Afternoon Golden Sky
-    var sky = ctx.createLinearGradient(0, 0, 0, hz);
-    sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.65, '#7dd3fc'); sky.addColorStop(1, '#fed7aa');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz);
-
-    // Afternoon Sun
-    ctx.beginPath(); ctx.arc(W * 0.78 - carX * 25 - curve * 40, hz * 0.35, 34, 0, 6.28);
-    ctx.fillStyle = '#fef08a'; ctx.fill();
-
-    // Fluffy Clouds
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    for (var cl = 0; cl < 5; cl++) {
-      var cx = ((cl * 340 - carX * 30 - curve * 50) % (W + 200) + (W + 200)) % (W + 200) - 100;
-      ctx.beginPath(); ctx.arc(cx, hz * 0.25 + (cl % 2) * 25, 24, 0, 6.28);
-      ctx.arc(cx + 22, hz * 0.25 + (cl % 2) * 25 - 6, 28, 0, 6.28);
-      ctx.arc(cx + 46, hz * 0.25 + (cl % 2) * 25, 22, 0, 6.28); ctx.fill();
-    }
-
-    // Daylight City Skyline
-    for (var b = -3; b < 18; b++) {
-      var bx = b * 105 - carX * 50 - curve * 80, bh = 40 + ((b * 43) % 65);
-      ctx.fillStyle = b % 2 === 0 ? '#64748b' : '#475569';
-      ctx.fillRect(bx, hz - bh, 90, bh);
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
-      ctx.fillRect(bx + 14, hz - bh + 12, 8, 18); ctx.fillRect(bx + 42, hz - bh + 22, 8, 18);
-    }
-
-    // Lush Green Afternoon Grass
-    var gnd = ctx.createLinearGradient(0, hz, 0, H);
-    gnd.addColorStop(0, '#16a34a'); gnd.addColorStop(1, '#15803d');
-    ctx.fillStyle = gnd; ctx.fillRect(0, hz, W, H - hz);
-
-    // Curved Asphalt Highway
-    roadZ -= spd; if (roadZ < -200) roadZ += 200;
-    for (var z = 1800; z >= -200; z -= 100) {
-      var zN = z + 105;
-      var l1 = project(-2.85, 0, z), r1 = project(2.85, 0, z), l2 = project(-2.85, 0, zN), r2 = project(2.85, 0, zN);
-      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#334155' : '#3b485c';
-      ctx.beginPath(); ctx.moveTo(l1.x, l1.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(l2.x, l2.y); ctx.fill();
-
-      // Red & White Race Track Curbs
-      var cL1 = project(-3.05, 0, z), cL2 = project(-2.85, 0, z), cL3 = project(-2.85, 0, zN), cL4 = project(-3.05, 0, zN);
-      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#ef4444' : '#ffffff';
-      ctx.beginPath(); ctx.moveTo(cL1.x, cL1.y); ctx.lineTo(cL2.x, cL2.y); ctx.lineTo(cL3.x, cL3.y); ctx.lineTo(cL4.x, cL4.y); ctx.fill();
-
-      var cR1 = project(2.85, 0, z), cR2 = project(3.05, 0, z), cR3 = project(3.05, 0, zN), cR4 = project(2.85, 0, zN);
-      ctx.beginPath(); ctx.moveTo(cR1.x, cR1.y); ctx.lineTo(cR2.x, cR2.y); ctx.lineTo(cR3.x, cR3.y); ctx.lineTo(cR4.x, cR4.y); ctx.fill();
-
-      if (Math.floor((z - roadZ) / 100) % 2 === 0) {
-        var m1 = project(-0.95, 0, z), m2 = project(-0.95, 0, z + 60);
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1, 5 * m1.s);
-        ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.stroke();
-        var m3 = project(0.95, 0, z), m4 = project(0.95, 0, z + 60);
-        ctx.beginPath(); ctx.moveTo(m3.x, m3.y); ctx.lineTo(m4.x, m4.y); ctx.stroke();
-      }
- }
-
-   function project(x, y, z) {
-    var fov = 320, safeZ = Math.max(-290, z), scale = fov / (fov + safeZ);
-    var bend = curve * Math.pow(Math.max(0, z) / 900, 2) * 350;
-    return { x: W / 2 + (x * 165 - carX * 95) * scale + bend, y: H * 0.40 + (120 - y) * scale, s: scale };
-  }
-
-  function draw3DBox(x, y, z, w, h, d, colTop, colSide) {
-    var p1 = project(x-w, y+h, z), p2 = project(x+w, y+h, z), p3 = project(x+w, y, z), p4 = project(x-w, y, z);
-    var p5 = project(x-w, y+h, z+d), p6 = project(x+w, y+h, z+d), p7 = project(x+w, y, z+d), p8 = project(x-w, y, z+d);
-    ctx.fillStyle = colSide; ctx.beginPath();
-    if (p1.x > W / 2) { ctx.moveTo(p1.x, p1.y); ctx.lineTo(p5.x, p5.y); ctx.lineTo(p8.x, p8.y); ctx.lineTo(p4.x, p4.y); }
-    else { ctx.moveTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p7.x, p7.y); ctx.lineTo(p3.x, p3.y); }
-    ctx.fill();
-    ctx.fillStyle = colTop; ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p5.x, p5.y); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.fill();
-  }
-
-  function drawWorld() {
-    var hz = H * 0.40;
-    // Bright Afternoon Golden Sky
-    var sky = ctx.createLinearGradient(0, 0, 0, hz);
-    sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.65, '#7dd3fc'); sky.addColorStop(1, '#fed7aa');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz);
-
-    // Afternoon Sun
-    ctx.beginPath(); ctx.arc(W * 0.78 - carX * 25 - curve * 40, hz * 0.35, 34, 0, 6.28);
-    ctx.fillStyle = '#fef08a'; ctx.fill();
-
-    // Fluffy Clouds
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    for (var cl = 0; cl < 5; cl++) {
-      var cx = ((cl * 340 - carX * 30 - curve * 50) % (W + 200) + (W + 200)) % (W + 200) - 100;
-      ctx.beginPath(); ctx.arc(cx, hz * 0.25 + (cl % 2) * 25, 24, 0, 6.28);
-      ctx.arc(cx + 22, hz * 0.25 + (cl % 2) * 25 - 6, 28, 0, 6.28);
-      ctx.arc(cx + 46, hz * 0.25 + (cl % 2) * 25, 22, 0, 6.28); ctx.fill();
-    }
-
-    // Daylight City Skyline
-    for (var b = -3; b < 18; b++) {
-      var bx = b * 105 - carX * 50 - curve * 80, bh = 40 + ((b * 43) % 65);
-      ctx.fillStyle = b % 2 === 0 ? '#64748b' : '#475569';
-      ctx.fillRect(bx, hz - bh, 90, bh);
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
-      ctx.fillRect(bx + 14, hz - bh + 12, 8, 18); ctx.fillRect(bx + 42, hz - bh + 22, 8, 18);
-    }
-
-    // Lush Green Afternoon Grass
-    var gnd = ctx.createLinearGradient(0, hz, 0, H);
-    gnd.addColorStop(0, '#16a34a'); gnd.addColorStop(1, '#15803d');
-    ctx.fillStyle = gnd; ctx.fillRect(0, hz, W, H - hz);
-
-    // Curved Asphalt Highway extended all the way to bottom (-280)
-    roadZ -= spd; if (roadZ < -200) roadZ += 200;
-    for (var z = 1800; z >= -280; z -= 100) {
-      var zN = z + 105;
-      var l1 = project(-2.85, 0, z), r1 = project(2.85, 0, z), l2 = project(-2.85, 0, zN), r2 = project(2.85, 0, zN);
-      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#334155' : '#3b485c';
-      ctx.beginPath(); ctx.moveTo(l1.x, l1.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(l2.x, l2.y); ctx.fill();
-
-      // Red & White Race Track Curbs
-      var cL1 = project(-3.05, 0, z), cL2 = project(-2.85, 0, z), cL3 = project(-2.85, 0, zN), cL4 = project(-3.05, 0, zN);
-      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#ef4444' : '#ffffff';
-      ctx.beginPath(); ctx.moveTo(cL1.x, cL1.y); ctx.lineTo(cL2.x, cL2.y); ctx.lineTo(cL3.x, cL3.y); ctx.lineTo(cL4.x, cL4.y); ctx.fill();
-
-      var cR1 = project(2.85, 0, z), cR2 = project(3.05, 0, z), cR3 = project(3.05, 0, zN), cR4 = project(2.85, 0, zN);
-      ctx.beginPath(); ctx.moveTo(cR1.x, cR1.y); ctx.lineTo(cR2.x, cR2.y); ctx.lineTo(cR3.x, cR3.y); ctx.lineTo(cR4.x, cR4.y); ctx.fill();
-
-      if (Math.floor((z - roadZ) / 100) % 2 === 0) {
-        var m1 = project(-0.95, 0, z), m2 = project(-0.95, 0, z + 60);
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1, 5 * m1.s);
-        ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.stroke();
-        var m3 = project(0.95, 0, z), m4 = project(0.95, 0, z + 60);
-        ctx.beginPath(); ctx.moveTo(m3.x, m3.y); ctx.lineTo(m4.x, m4.y); ctx.stroke();
-      }
-    }
-  }
-
-  function updateEnemy(e) {
-    e.z -= (spd - 8);
-    if (e.z < -260) { e.z = 1650 + Math.random() * 350; var r = Math.floor(Math.random() * 3); e.x = r === 0 ? -1.75 : (r === 1 ? 0 : 1.75); }
-    if (e.z > 2000) e.z = -240;
-    if (e.z > -250 && e.z < 1800) {
-      draw3DBox(e.x, 4, e.z, 0.56, 36, 120, e.c, '#1e293b');
-      draw3DBox(e.x, 40, e.z + 20, 0.44, 22, 65, '#334155', '#0f172a');
-      draw3DBox(e.x - 0.36, 16, e.z - 2, 0.15, 7, 4, '#dc2626', '#7f1d1d');
-      draw3DBox(e.x + 0.36, 16, e.z - 2, 0.15, 7, 4, '#dc2626', '#7f1d1d');
-    }
-    if (e.z < -120 && e.z > -220 && Math.abs(carX - e.x) < 0.92) {
-      play = false; ov.style.display = 'flex'; ti.innerText = "CRASHED!";
-      fs.innerText = "REP: " + Math.floor(sc) + "  |  DRIFT: " + Math.floor(dr);
-    }
-  }
-
-  function project(x, y, z) {
     var fov = 320, safeZ = Math.max(-295, z), scale = fov / (fov + safeZ);
     var bend = curve * Math.pow(Math.max(0, z) / 900, 2) * 350;
     return { x: W / 2 + (x * 165 - carX * 95) * scale + bend, y: H * 0.40 + (120 - y) * scale, s: scale };
   }
 
-  function draw3DBox(x, y, z, w, h, d, colTop, colSide) {
-    var p1 = project(x-w, y+h, z), p2 = project(x+w, y+h, z), p3 = project(x+w, y, z), p4 = project(x-w, y, z);
-    var p5 = project(x-w, y+h, z+d), p6 = project(x+w, y+h, z+d), p7 = project(x+w, y, z+d), p8 = project(x-w, y, z+d);
-    ctx.fillStyle = colSide; ctx.beginPath();
-    if (p1.x > W / 2) { ctx.moveTo(p1.x, p1.y); ctx.lineTo(p5.x, p5.y); ctx.lineTo(p8.x, p8.y); ctx.lineTo(p4.x, p4.y); }
-    else { ctx.moveTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p7.x, p7.y); ctx.lineTo(p3.x, p3.y); }
-    ctx.fill();
-    ctx.fillStyle = colTop; ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p6.x, p6.y); ctx.lineTo(p5.x, p5.y); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.fill();
-  }
-
   function drawWorld() {
     var hz = H * 0.40;
-    // Bright Afternoon Golden Sky
     var sky = ctx.createLinearGradient(0, 0, 0, hz);
-    sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.65, '#7dd3fc'); sky.addColorStop(1, '#fed7aa');
+    sky.addColorStop(0, '#0369a1'); sky.addColorStop(0.55, '#38bdf8'); sky.addColorStop(0.85, '#fde68a'); sky.addColorStop(1, '#fdba74');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz);
 
-    // Afternoon Sun
-    ctx.beginPath(); ctx.arc(W * 0.78 - carX * 25 - curve * 40, hz * 0.35, 34, 0, 6.28);
-    ctx.fillStyle = '#fef08a'; ctx.fill();
+    var sunX = W * 0.76 - carX * 25 - curve * 40, sunY = hz * 0.32;
+    var sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 110);
+    sunGlow.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    sunGlow.addColorStop(0.25, 'rgba(254, 240, 138, 0.8)');
+    sunGlow.addColorStop(1, 'rgba(253, 186, 116, 0)');
+    ctx.fillStyle = sunGlow; ctx.beginPath(); ctx.arc(sunX, sunY, 110, 0, 6.28); ctx.fill();
 
-    // Fluffy Clouds
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    for (var cl = 0; cl < 5; cl++) {
-      var cx = ((cl * 340 - carX * 30 - curve * 50) % (W + 200) + (W + 200)) % (W + 200) - 100;
-      ctx.beginPath(); ctx.arc(cx, hz * 0.25 + (cl % 2) * 25, 24, 0, 6.28);
-      ctx.arc(cx + 22, hz * 0.25 + (cl % 2) * 25 - 6, 28, 0, 6.28);
-      ctx.arc(cx + 46, hz * 0.25 + (cl % 2) * 25, 22, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.moveTo(0, hz);
+    for (var m = 0; m <= W + 200; m += 160) {
+      var mh = 45 + Math.sin(m * 0.01 + carX) * 25;
+      ctx.lineTo(m - (carX * 30) % 160, hz - mh);
     }
+    ctx.lineTo(W, hz); ctx.fill();
 
-    // Daylight City Skyline
     for (var b = -3; b < 18; b++) {
-      var bx = b * 105 - carX * 50 - curve * 80, bh = 40 + ((b * 43) % 65);
-      ctx.fillStyle = b % 2 === 0 ? '#64748b' : '#475569';
-      ctx.fillRect(bx, hz - bh, 90, bh);
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
-      ctx.fillRect(bx + 14, hz - bh + 12, 8, 18); ctx.fillRect(bx + 42, hz - bh + 22, 8, 18);
+      var bx = b * 110 - carX * 55 - curve * 80, bh = 45 + ((b * 47) % 75);
+      var bGrad = ctx.createLinearGradient(bx, hz - bh, bx + 85, hz);
+      bGrad.addColorStop(0, '#475569'); bGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bGrad; ctx.fillRect(bx, hz - bh, 85, bh);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+      for (var wy = hz - bh + 10; wy < hz - 10; wy += 16) ctx.fillRect(bx + 12, wy, 60, 4);
     }
 
-    // Lush Green Afternoon Grass
     var gnd = ctx.createLinearGradient(0, hz, 0, H);
-    gnd.addColorStop(0, '#16a34a'); gnd.addColorStop(1, '#15803d');
+    gnd.addColorStop(0, '#15803d'); gnd.addColorStop(1, '#14532d');
     ctx.fillStyle = gnd; ctx.fillRect(0, hz, W, H - hz);
 
-    // Base Full-Depth Road Polygon (Guarantees road reaches bottom of any screen)
-    var bL1 = project(-2.85, 0, -295), bR1 = project(2.85, 0, -295);
-    var bL2 = project(-2.85, 0, 1800), bR2 = project(2.85, 0, 1800);
-    ctx.fillStyle = '#334155';
-    ctx.beginPath();
-    ctx.moveTo(bL1.x, H + 50); ctx.lineTo(bR1.x, H + 50);
-    ctx.lineTo(bR2.x, bR2.y); ctx.lineTo(bL2.x, bL2.y);
-    ctx.fill();
+    var bL1 = project(-2.85, 0, -295), bR1 = project(2.85, 0, -295), bL2 = project(-2.85, 0, 1800), bR2 = project(2.85, 0, 1800);
+    ctx.fillStyle = '#1e293b'; ctx.beginPath();
+    ctx.moveTo(bL1.x, H + 50); ctx.lineTo(bR1.x, H + 50); ctx.lineTo(bR2.x, bR2.y); ctx.lineTo(bL2.x, bL2.y); ctx.fill();
 
-    // Base Curbs extending to bottom of screen
-    var cbL1 = project(-3.05, 0, -295), cbL2 = project(-3.05, 0, 1800);
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.moveTo(cbL1.x, H + 50); ctx.lineTo(bL1.x, H + 50);
-    ctx.lineTo(bL2.x, bL2.y); ctx.lineTo(cbL2.x, cbL2.y);
-    ctx.fill();
-
-    var cbR1 = project(3.05, 0, -295), cbR2 = project(3.05, 0, 1800);
-    ctx.beginPath();
-    ctx.moveTo(bR1.x, H + 50); ctx.lineTo(cbR1.x, H + 50);
-    ctx.lineTo(cbR2.x, cbR2.y); ctx.lineTo(bR2.x, bR2.y);
-    ctx.fill();
-
-    // Moving Road Strips & Curbs
     roadZ -= spd; if (roadZ < -200) roadZ += 200;
     for (var z = 1800; z >= -295; z -= 100) {
       var zN = z + 105;
       var l1 = project(-2.85, 0, z), r1 = project(2.85, 0, z), l2 = project(-2.85, 0, zN), r2 = project(2.85, 0, zN);
-      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#334155' : '#3b485c';
+      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#1e293b' : '#263346';
       ctx.beginPath(); ctx.moveTo(l1.x, l1.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(l2.x, l2.y); ctx.fill();
 
       var cL1 = project(-3.05, 0, z), cL2 = project(-2.85, 0, z), cL3 = project(-2.85, 0, zN), cL4 = project(-3.05, 0, zN);
-      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#ef4444' : '#ffffff';
+      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#f97316' : '#f8fafc';
       ctx.beginPath(); ctx.moveTo(cL1.x, cL1.y); ctx.lineTo(cL2.x, cL2.y); ctx.lineTo(cL3.x, cL3.y); ctx.lineTo(cL4.x, cL4.y); ctx.fill();
 
       var cR1 = project(2.85, 0, z), cR2 = project(3.05, 0, z), cR3 = project(3.05, 0, zN), cR4 = project(2.85, 0, zN);
@@ -341,7 +158,7 @@
 
       if (Math.floor((z - roadZ) / 100) % 2 === 0) {
         var m1 = project(-0.95, 0, z), m2 = project(-0.95, 0, z + 60);
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1, 5 * m1.s);
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = Math.max(1, 5 * m1.s);
         ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.stroke();
         var m3 = project(0.95, 0, z), m4 = project(0.95, 0, z + 60);
         ctx.beginPath(); ctx.moveTo(m3.x, m3.y); ctx.lineTo(m4.x, m4.y); ctx.stroke();
@@ -349,52 +166,133 @@
     }
   }
 
+  function drawTrafficCar(e) {
+    var p = project(e.x, 0, e.z);
+    var s = p.s * 145;
+    if (s < 4) return;
+    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.62, s * 0.14, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#090d16'; ctx.fillRect(-s * 0.56, -s * 0.18, s * 0.18, s * 0.2); ctx.fillRect(s * 0.38, -s * 0.18, s * 0.18, s * 0.2);
+    ctx.fillStyle = e.c; ctx.beginPath();
+    ctx.moveTo(-s * 0.55, -s * 0.08); ctx.lineTo(-s * 0.48, -s * 0.36); ctx.lineTo(s * 0.48, -s * 0.36); ctx.lineTo(s * 0.55, -s * 0.08); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath();
+    ctx.moveTo(-s * 0.38, -s * 0.36); ctx.lineTo(-s * 0.28, -s * 0.58); ctx.lineTo(s * 0.28, -s * 0.58); ctx.lineTo(s * 0.38, -s * 0.36); ctx.fill();
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(-s * 0.45, -s * 0.26, s * 0.24, s * 0.07); ctx.fillRect(s * 0.21, -s * 0.26, s * 0.24, s * 0.07);
+    ctx.restore();
+  }
+
   function updateEnemy(e) {
     e.z -= (spd - 8);
     if (e.z < -260) { e.z = 1650 + Math.random() * 350; var r = Math.floor(Math.random() * 3); e.x = r === 0 ? -1.75 : (r === 1 ? 0 : 1.75); }
     if (e.z > 2000) e.z = -240;
-    if (e.z > -250 && e.z < 1800) {
-      draw3DBox(e.x, 4, e.z, 0.56, 36, 120, e.c, '#1e293b');
-      draw3DBox(e.x, 40, e.z + 20, 0.44, 22, 65, '#334155', '#0f172a');
-      draw3DBox(e.x - 0.36, 16, e.z - 2, 0.15, 7, 4, '#dc2626', '#7f1d1d');
-      draw3DBox(e.x + 0.36, 16, e.z - 2, 0.15, 7, 4, '#dc2626', '#7f1d1d');
-    }
-    if (e.z < -120 && e.z > -220 && Math.abs(carX - e.x) < 0.92) {
-      play = false; ov.style.display = 'flex'; ti.innerText = "CRASHED!";
-      fs.innerText = "REP: " + Math.floor(sc) + "  |  DRIFT: " + Math.floor(dr);
+    if (e.z > -250 && e.z < 1800) drawTrafficCar(e);
+    if (e.z < -120 && e.z > -220 && Math.abs(carX - e.x) < 0.9) {
+      play = false; ov.style.display = 'flex'; ti.innerHTML = "SUPRA <span>WRECKED</span>";
+      fs.innerText = "REP: " + Math.floor(sc) + "  |  2JZ DRIFT: " + Math.floor(dr);
     }
   }
 
-  function drawCar() {
-    var px = W / 2 + carX * 95, py = H * 0.82;
+  function drawSupraMK4() {
+    var px = W / 2 + carX * 95, py = H * 0.83;
     var isBoosting = kN && nitro > 1 && spd > 5;
+
     if (kD && spd > 6 && Math.abs(carVx) > 0.025) {
-      dr += 0.8; nitro = Math.min(100, nitro + 0.25);
-      smokes.push({ x: px - 36, y: py + 26, s: 12, a: 0.75 }); smokes.push({ x: px + 36, y: py + 26, s: 12, a: 0.75 });
+      dr += 0.85; nitro = Math.min(100, nitro + 0.25);
+      marks.push({ x1: px - 44, x2: px + 44, y: py + 24, a: 0.55 });
+      smokes.push({ x: px - 42, y: py + 22, s: 14, a: 0.75 }); smokes.push({ x: px + 42, y: py + 22, s: 14, a: 0.75 });
+    }
+    for (var m = 0; m < marks.length; m++) {
+      var mk = marks.shift();
+      if (mk && mk.a > 0.05) {
+        mk.y += spd * 0.8; mk.a -= 0.02;
+        ctx.fillStyle = "rgba(10, 15, 25, " + mk.a + ")";
+        ctx.fillRect(mk.x1 - 5, mk.y, 10, 14); ctx.fillRect(mk.x2 - 5, mk.y, 10, 14);
+        marks.push(mk);
+      }
     }
     for (var i = 0; i < smokes.length; i++) {
       var sm = smokes.shift();
       if (sm && sm.a > 0.05) {
-        sm.y += 4; sm.s += 1.4; sm.a -= 0.04;
+        sm.y += 4; sm.s += 1.6; sm.a -= 0.035;
         ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.s, 0, 6.28); ctx.fillStyle = "rgba(255,255,255," + sm.a + ")"; ctx.fill();
         smokes.push(sm);
       }
     }
+
+    // Color Palette for Supra MK4
+    var cTop = '#ffffff', cMid = '#e2e8f0', cDark = '#94a3b8';
+    if (supraCol === 'black') { cTop = '#334155'; cMid = '#0f172a'; cDark = '#020617'; }
+    if (supraCol === 'orange') { cTop = '#fb923c'; cMid = '#f97316'; cDark = '#c2410c'; }
+
     ctx.save(); ctx.translate(px, py); ctx.rotate(carAngle);
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(-54, 22, 108, 14);
-    ctx.fillStyle = '#090d16'; ctx.fillRect(-56, 12, 18, 24); ctx.fillRect(38, 12, 18, 24);
-    ctx.fillStyle = '#991b1b'; ctx.fillRect(-50, 8, 100, 18);
+
+    // Ground Contact Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(0, 26, 68, 16, 0, 0, 6.28); ctx.fill();
+
+    // Wide Cambered Rear Tires
+    ctx.fillStyle = '#090d16'; ctx.fillRect(-62, 6, 20, 26); ctx.fillRect(42, 6, 20, 26);
+
+    // Lower Carbon Rear Diffuser
+    ctx.fillStyle = '#0f172a'; ctx.beginPath();
+    ctx.moveTo(-54, 24); ctx.lineTo(54, 24); ctx.lineTo(48, 10); ctx.lineTo(-48, 10); ctx.fill();
+
+    // Iconic Single Large Titanium Exhaust (Right Side) + 2JZ Flame
+    ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(30, 21, 7, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(30, 21, 5, 0, 6.28); ctx.fill();
     if (isBoosting || (kU && spd > 8)) {
-      var flm = isBoosting ? (24 + Math.random() * 20) : (10 + Math.random() * 10);
+      var flm = isBoosting ? (32 + Math.random() * 24) : (14 + Math.random() * 10);
       ctx.fillStyle = isBoosting ? '#38bdf8' : '#f97316';
-      ctx.beginPath(); ctx.moveTo(-32, 22); ctx.lineTo(-20, 22); ctx.lineTo(-26, 22 + flm); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(20, 22); ctx.lineTo(32, 22); ctx.lineTo(26, 22 + flm); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(24, 22); ctx.lineTo(36, 22); ctx.lineTo(30, 22 + flm); ctx.fill();
     }
-    ctx.fillStyle = '#ef4444'; ctx.fillRect(-48, -12, 96, 22);
-    ctx.fillStyle = '#dc2626'; ctx.fillRect(-36, -36, 72, 26);
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(-30, -32, 60, 18);
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(-56, -23, 112, 6);
-    ctx.fillStyle = kB ? '#ffffff' : '#991b1b'; ctx.fillRect(-44, -2, 26, 7); ctx.fillRect(18, -2, 26, 7);
+
+    // Curvy Widebody Supra MK4 Rear Bumper & Fenders
+    var bodyGrad = ctx.createLinearGradient(0, -20, 0, 18);
+    bodyGrad.addColorStop(0, cTop); bodyGrad.addColorStop(0.6, cMid); bodyGrad.addColorStop(1, cDark);
+    ctx.fillStyle = bodyGrad; ctx.beginPath();
+    ctx.moveTo(-62, 14);
+    ctx.quadraticCurveTo(-60, -14, -46, -15);
+    ctx.lineTo(46, -15);
+    ctx.quadraticCurveTo(60, -14, 62, 14);
+    ctx.closePath(); ctx.fill();
+
+    // Rounded Supra Cabin & Fastback Rear Glass
+    ctx.fillStyle = cMid; ctx.beginPath();
+    ctx.moveTo(-42, -14);
+    ctx.quadraticCurveTo(-36, -38, -22, -39);
+    ctx.lineTo(22, -39);
+    ctx.quadraticCurveTo(36, -38, 42, -14);
+    ctx.fill();
+
+    ctx.fillStyle = '#090d16'; ctx.beginPath();
+    ctx.moveTo(-34, -15); ctx.lineTo(-24, -35); ctx.lineTo(24, -35); ctx.lineTo(34, -15); ctx.fill();
+
+    // Signature Supra MK4 Curved High Arch Wing Spoiler
+    ctx.strokeStyle = cMid; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-54, -10);
+    ctx.quadraticCurveTo(-56, -32, -36, -32);
+    ctx.lineTo(36, -32);
+    ctx.quadraticCurveTo(56, -32, 54, -10);
+    ctx.stroke();
+
+    // Black Tail Light Housing Bar
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(-50, -6, 36, 10);
+    ctx.fillRect(14, -6, 36, 10);
+
+    // Signature Supra MK4 Quad Circular Tail Lights (4 Glowing Red Rings)
+    var lightCol = kB ? '#ffffff' : '#ff1e1e';
+    ctx.shadowColor = lightCol; ctx.shadowBlur = kB ? 20 : 10;
+    ctx.fillStyle = lightCol;
+    var rings = [-42, -24, 24, 42];
+    for (var r = 0; r < 4; r++) {
+      ctx.beginPath(); ctx.arc(rings[r], -1, 4.2, 0, 6.28); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // Toyota Supra Center Emblem
+    ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.ellipse(0, -2, 4, 2.5, 0, 0, 6.28); ctx.fill();
+
     ctx.restore();
   }
 
@@ -407,28 +305,6 @@
     curve += (targetCurve - curve) * 0.015;
     carX -= curve * (spd * 0.0006);
 
-    var maxSpd = (kN && nitro > 1) ? 46 : 33;
-    if (kN && nitro > 1 && spd > 5) { spd += 0.5; nitro -= 0.45; }
-    else if (kU) { spd += 0.28; if (spd > maxSpd) spd -= 0.3; }
-    else if (kB) { spd -= 0.55; if (spd < 0) spd = 0; }
-    else { spd *= 0.985; if (spd < 0.2) spd = 0; }
-
-    var sp = Math.min(1, spd / 8), tf = (kD ? 0.009 : 0.0055) * sp, fr = kD ? 0.94 : 0.85;
-    if (kL) carVx -= tf; if (kR) carVx += tf;
-    carVx *= fr; carX += carVx;
-    if (carX < -2.1) { carX = -2.1; carVx = 0; } if (carX > 2.1) { carX = 2.1; carVx = 0; }
-    carAngle += ((kD ? carVx * 4.0 : carVx * 1.5) - carAngle) * 0.18;
-
-    drawWorld();
-    if (e1.z >= e2.z && e1.z >= e3.z) { updateEnemy(e1); if (e2.z >= e3.z) { updateEnemy(e2); updateEnemy(e3); } else { updateEnemy(e3); updateEnemy(e2); } }
-    else if (e2.z >= e1.z && e2.z >= e3.z) { updateEnemy(e2); if (e1.z >= e3.z) { updateEnemy(e1); updateEnemy(e3); } else { updateEnemy(e3); updateEnemy(e1); } }
-    else { updateEnemy(e3); if (e1.z >= e2.z) { updateEnemy(e1); updateEnemy(e2); } else { updateEnemy(e2); updateEnemy(e1); } }
-    drawCar();
-
-    sc += spd * 0.02; scEl.innerText = Math.floor(sc); drEl.innerText = Math.floor(dr);
-    kmhEl.innerText = Math.floor(spd * 7); nBar.style.width = nitro + '%';
-    requestAnimationFrame(loop);
-  }
-</script>
-</body>
-</html>
+    var maxSpd = (kN && nitro > 1) ? 48 : 35;
+    if (kN && nitro > 1 && spd > 5) { spd += 0.55; nitro -= 0.45; }
+    else if (kU) { spd += 0.3; if (spd > maxSpd) spd -= 0.3; }
