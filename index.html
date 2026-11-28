@@ -2,138 +2,169 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Drift Car Racing</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
-  body { background: #121619; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; color: white; overflow: hidden; }
-  #hud { display: flex; gap: 25px; margin-bottom: 10px; background: #1e272e; padding: 10px 25px; border-radius: 8px; font-size: 18px; font-weight: bold; }
-  .y { color: #ffdd59; } .g { color: #0be881; }
+  body { background: #121619; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; font-family: Arial, sans-serif; color: white; }
+  #hud { display: flex; gap: 30px; margin-bottom: 10px; background: #1e272e; padding: 10px 25px; border-radius: 8px; font-size: 18px; font-weight: bold; }
   #box { position: relative; width: 420px; height: 600px; }
   canvas { background: #2f3640; border-left: 8px dashed #f5f6fa; border-right: 8px dashed #f5f6fa; display: block; }
-  #ov { position: absolute; top: 0; left: 0; width: 420px; height: 600px; background: rgba(18,22,25,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 25px; z-index: 20; }
-  h1 { color: #ff3f34; margin-bottom: 12px; font-size: 32px; }
-  p { font-size: 15px; color: #d2dae2; margin-bottom: 10px; }
-  button { margin-top: 20px; padding: 14px 36px; font-size: 18px; font-weight: bold; background: #05c46b; color: white; border: none; border-radius: 6px; cursor: pointer; }
+  #ov { position: absolute; top: 0; left: 0; width: 420px; height: 600px; background: rgba(18,22,25,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  button { margin-top: 20px; padding: 15px 35px; font-size: 18px; font-weight: bold; background: #05c46b; color: white; border: none; border-radius: 6px; cursor: pointer; }
   button:hover { background: #0be881; }
 </style>
 </head>
 <body>
-  <div id="hud">
-    <div>SCORE: <span id="sc" class="y">0</span></div>
-    <div>DRIFT: <span id="dr" class="g">0</span></div>
+
+<div id="hud">
+  <div>SCORE: <span id="sc" style="color:#ffdd59;">0</span></div>
+  <div>DRIFT: <span id="dr" style="color:#0be881;">0</span></div>
+</div>
+
+<div id="box">
+  <div id="ov">
+    <h1 id="ti" style="color:#ff3f34;">DRIFT RACING</h1>
+    <p id="fs" style="color:#ffdd59; font-weight:bold;"></p>
+    <p>Use <b>Left / Right Arrow</b> or <b>A / D</b> to Steer</p>
+    <p>Hold <b>SPACEBAR</b> to <b>DRIFT</b> & Earn Bonus!</p>
+    <button id="btn">START RACE</button>
   </div>
-  <div id="box">
-    <div id="ov">
-      <h1 id="ti">DRIFT RACING</h1>
-      <p id="fs" class="y" style="font-size: 18px; font-weight: bold;"></p>
-      <p><b>Left / Right Arrow or A / D:</b> Steer Car</p>
-      <p><b>Hold SPACEBAR:</b> Drift & Earn Bonus!</p>
-      <button onclick="start()">START RACE</button>
-    </div>
-    <canvas id="cv" width="420" height="600"></canvas>
-  </div>
+  <canvas id="cv" width="420" height="600"></canvas>
+</div>
 
 <script>
-  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-  var ov = document.getElementById('ov'), ti = document.getElementById('ti'), fs = document.getElementById('fs');
-  var scEl = document.getElementById('sc'), drEl = document.getElementById('dr');
-  var play = false, sc = 0, dr = 0, spd = 6, off = 0;
-  var cx = 210, cy = 490, vx = 0, ang = 0, drift = false;
-  var kL = false, kR = false, kD = false;
-  var en = new Array(), sk = new Array(), pt = new Array();
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var ov = document.getElementById('ov');
+  var ti = document.getElementById('ti');
+  var fs = document.getElementById('fs');
+  var scEl = document.getElementById('sc');
+  var drEl = document.getElementById('dr');
+  var btn = document.getElementById('btn');
 
-  window.onkeydown = function(e) {
+  var play = false, sc = 0, dr = 0, spd = 6, off = 0;
+  var cx = 210, cy = 490, vx = 0, ang = 0;
+  var kL = false, kR = false, kD = false;
+
+  var e1 = { x: 70, y: -100, c: '#0fbcf9' };
+  var e2 = { x: 210, y: -320, c: '#ffd32a' };
+  var e3 = { x: 350, y: -540, c: '#be2edd' };
+  var smokes = [];
+
+  btn.onclick = function() {
+    ov.style.display = 'none';
+    play = true;
+    sc = 0; dr = 0; spd = 6;
+    cx = 210; vx = 0; ang = 0;
+    e1.y = -100; e2.y = -320; e3.y = -540;
+    smokes = [];
+    loop();
+  };
+
+  document.onkeydown = function(e) {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') kL = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') kR = true;
     if (e.code === 'Space' || e.keyCode === 32) { kD = true; e.preventDefault(); }
   };
-  window.onkeyup = function(e) {
+
+  document.onkeyup = function(e) {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') kL = false;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') kR = false;
     if (e.code === 'Space' || e.keyCode === 32) kD = false;
   };
 
-  function start() {
-    ov.style.display = 'none'; play = true; sc = 0; dr = 0; spd = 6;
-    cx = 210; vx = 0; ang = 0;
-    en = new Array(); sk = new Array(); pt = new Array();
-    requestAnimationFrame(loop);
+  function resetEnemy(e) {
+    e.y = -100 - Math.random() * 150;
+    var r = Math.floor(Math.random() * 3);
+    e.x = r === 0 ? 70 : (r === 1 ? 210 : 350);
   }
 
   function over() {
-    play = false; ov.style.display = 'flex'; ti.innerText = "GAME OVER!";
-    fs.innerText = "Total: " + Math.floor(sc + dr) + " (Drift: " + Math.floor(dr) + ")";
+    play = false;
+    ov.style.display = 'flex';
+    ti.innerText = "GAME OVER!";
+    fs.innerText = "Total Score: " + Math.floor(sc + dr) + " (Drift Bonus: " + Math.floor(dr) + ")";
+  }
+
+  function drawEnemy(e) {
+    e.y += spd * 0.7;
+    ctx.fillStyle = e.c;
+    ctx.fillRect(e.x - 18, e.y - 33, 36, 66);
+    ctx.fillStyle = '#1e272e';
+    ctx.fillRect(e.x - 14, e.y + 7, 28, 14);
+
+    if (Math.abs(cx - e.x) < 30 && Math.abs(cy - e.y) < 55) {
+      over();
+    }
+    if (e.y > 650) resetEnemy(e);
   }
 
   function loop() {
     if (!play) return;
     ctx.clearRect(0, 0, 420, 600);
 
-    off += spd; if (off >= 80) off = 0;
+    off += spd;
+    if (off >= 80) off = 0;
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    for (var y = -80 + off; y < 600; y += 80) { ctx.fillRect(137, y, 6, 40); ctx.fillRect(277, y, 6, 40); }
+    for (var y = -80 + off; y < 600; y += 80) {
+      ctx.fillRect(137, y, 6, 40);
+      ctx.fillRect(277, y, 6, 40);
+    }
 
-    var tf = kD ? 0.75 : 0.55, fr = kD ? 0.94 : 0.85;
-    if (kL) vx -= tf; if (kR) vx += tf;
-    vx *= fr; cx += vx;
-    if (cx < 25) { cx = 25; vx = 0; } if (cx > 395) { cx = 395; vx = 0; }
+    var tf = kD ? 0.75 : 0.55;
+    var fr = kD ? 0.94 : 0.85;
+    if (kL) vx -= tf;
+    if (kR) vx += tf;
+    vx *= fr;
+    cx += vx;
+    if (cx < 25) { cx = 25; vx = 0; }
+    if (cx > 395) { cx = 395; vx = 0; }
 
     var ta = kD ? vx * 0.085 : vx * 0.035;
     ang += (ta - ang) * 0.2;
-    drift = kD && Math.abs(vx) > 2.2;
-    if (drift) {
+
+    if (kD && Math.abs(vx) > 2.2) {
       dr += 0.5;
-      var lx = cx - Math.cos(ang)*14 - Math.sin(ang)*28, ly = cy - Math.sin(ang)*14 + Math.cos(ang)*28;
-      var rx = cx + Math.cos(ang)*14 - Math.sin(ang)*28, ry = cy + Math.sin(ang)*14 + Math.cos(ang)*28;
-      sk.push({ x1: lx, y1: ly, x2: rx, y2: ry, a: 0.7 });
-      pt.push({ x: (Math.random()>0.5?lx:rx), y: ly, s: 6, a: 0.6, vx: (Math.random()-0.5)*2, vy: spd*0.5 });
+      smokes.push({ x: cx, y: cy + 28, s: 8, a: 0.7 });
     }
 
-    for (var j = sk.length - 1; j >= 0; j--) {
-      var m = sk.at(j); m.y1 += spd; m.y2 += spd; m.a -= 0.008;
-      ctx.fillStyle = "rgba(15,15,15," + m.a + ")";
-      ctx.fillRect(m.x1-3, m.y1, 6, 8); ctx.fillRect(m.x2-3, m.y2, 6, 8);
-      if (m.y1 > 600 || m.a <= 0) sk.splice(j, 1);
-    }
-
-    for (var k = pt.length - 1; k >= 0; k--) {
-      var p = pt.at(k); p.x += p.vx; p.y += p.vy; p.s += 0.3; p.a -= 0.025;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.28);
-      ctx.fillStyle = "rgba(220,220,220," + p.a + ")"; ctx.fill();
-      if (p.a <= 0) pt.splice(k, 1);
-    }
-
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
-    ctx.fillStyle = '#ff3f34'; ctx.fillRect(-18, -33, 36, 66);
-    ctx.fillStyle = '#1e272e'; ctx.fillRect(-14, -21, 28, 16); ctx.fillRect(-13, 15, 26, 10);
-    ctx.fillStyle = '#ffdd59'; ctx.fillRect(-14, -33, 7, 4); ctx.fillRect(7, -33, 7, 4);
-    ctx.restore();
-
-    if (Math.random() < 0.025) {
-      var r = Math.floor(Math.random() * 3), lx = r === 0 ? 70 : (r === 1 ? 210 : 350), ok = true;
-      for (var c = 0; c < en.length; c++) if (en.at(c).y <= 140) ok = false;
-      if (ok) {
-        var cl = Math.floor(Math.random() * 4);
-        var col = cl === 0 ? '#0fbcf9' : (cl === 1 ? '#ffd32a' : (cl === 2 ? '#be2edd' : '#ff9f1a'));
-        en.push({ x: lx, y: -80, s: spd * 0.65, c: col });
+    for (var i = 0; i < smokes.length; i++) {
+      var sm = smokes.shift();
+      if (sm && sm.a > 0.05) {
+        sm.y += spd * 0.6;
+        sm.s += 0.4;
+        sm.a -= 0.03;
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, sm.s, 0, 6.28);
+        ctx.fillStyle = "rgba(220,220,220," + sm.a + ")";
+        ctx.fill();
+        smokes.push(sm);
       }
     }
 
-    for (var i = en.length - 1; i >= 0; i--) {
-      var e = en.at(i); e.y += e.s;
-      ctx.fillStyle = e.c; ctx.fillRect(e.x - 18, e.y - 33, 36, 66);
-      ctx.fillStyle = '#1e272e'; ctx.fillRect(e.x - 14, e.y + 7, 28, 14);
-      if (Math.abs(cx - e.x) < 30 && Math.abs(cy - e.y) < 55) over();
-      if (e.y > 680) en.splice(i, 1);
-    }
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#ff3f34';
+    ctx.fillRect(-18, -33, 36, 66);
+    ctx.fillStyle = '#1e272e';
+    ctx.fillRect(-14, -21, 28, 16);
+    ctx.fillRect(-13, 15, 26, 10);
+    ctx.fillStyle = '#ffdd59';
+    ctx.fillRect(-14, -33, 7, 4);
+    ctx.fillRect(7, -33, 7, 4);
+    ctx.restore();
 
-    sc += 0.15; spd += 0.0015;
-    scEl.innerText = Math.floor(sc); drEl.innerText = Math.floor(dr);
+    drawEnemy(e1);
+    drawEnemy(e2);
+    drawEnemy(e3);
+
+    sc += 0.15;
+    spd += 0.0015;
+    scEl.innerText = Math.floor(sc);
+    drEl.innerText = Math.floor(dr);
+
     requestAnimationFrame(loop);
   }
 </script>
 </body>
 </html>
-
-
