@@ -1,36 +1,39 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Vice City 3D: Mouse Look & Crash Physics</title>
+<title>3D Open World Car Drive</title>
 <style>
-  body { margin: 0; overflow: hidden; background: #1e1b4b; font-family: Arial, sans-serif; color: white; }
-  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
-  #hud { position: absolute; top: 15px; right: 20px; text-align: right; pointer-events: none; }
-  #cash { font-size: 30px; font-weight: bold; color: #4ade80; font-family: monospace; text-shadow: 2px 2px 0 #000; }
-  #hpBox { margin-top: 6px; width: 180px; height: 14px; background: #1e293b; border: 2px solid #000; display: inline-block; }
-  #hpBar { width: 100%; height: 100%; background: #ef4444; transition: width 0.2s; }
-  #mode { font-size: 13px; color: #f472b6; font-weight: bold; text-shadow: 1px 1px 0 #000; margin-top: 4px; }
-  #hint { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 10px 22px; border: 1px solid #f472b6; border-radius: 6px; font-weight: bold; display: none; }
-  #flash { position: absolute; inset: 0; background: rgba(239, 68, 68, 0.45); pointer-events: none; opacity: 0; transition: opacity 0.15s; }
-  #ov { position: absolute; inset: 0; background: rgba(15,23,42,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; }
-  h1 { font-size: 46px; color: #f472b6; font-style: italic; margin: 0 0 10px; }
-  button { padding: 15px 45px; font-size: 20px; font-weight: bold; background: #ec4899; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 15px; }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background: #0f172a; overflow: hidden; color: white; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud { position: absolute; top: 18px; left: 24px; right: 24px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
+  .box { background: rgba(15, 23, 42, 0.82); border-left: 4px solid #f97316; padding: 10px 20px; border-radius: 6px; }
+  .lbl { font-size: 10px; color: #94a3b8; letter-spacing: 1.5px; font-weight: bold; }
+  .val { font-size: 24px; font-weight: bold; color: #ffffff; }
+  #speedo { position: absolute; bottom: 24px; right: 24px; background: rgba(15, 23, 42, 0.85); padding: 14px 22px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); text-align: right; z-index: 10; }
+  #kmh { font-size: 42px; font-weight: bold; font-style: italic; line-height: 1; }
+  #menu { position: absolute; inset: 0; background: rgba(2, 6, 23, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 20; padding: 20px; }
+  h1 { font-size: 46px; font-style: italic; letter-spacing: 2px; margin-bottom: 10px; }
+  h1 span { color: #f97316; }
+  p { color: #cbd5e1; font-size: 16px; margin: 6px 0; }
+  button { margin-top: 22px; padding: 15px 48px; font-size: 20px; font-weight: bold; background: linear-gradient(90deg, #f97316, #ef4444); color: white; border: none; border-radius: 8px; cursor: pointer; }
 </style>
 </head>
 <body>
-<div id="flash"></div>
 <div id="hud">
-  <div id="cash">$00000500</div>
-  <div><div id="hpBox"><div id="hpBar"></div></div></div>
-  <div id="mode">TPP ON FOOT &bull; MOVE MOUSE TO LOOK</div>
+  <div class="box"><div class="lbl">CHECKPOINTS</div><div class="val" id="pts">0</div></div>
+  <div class="box" style="border-left-color:#38bdf8; text-align:right;"><div class="lbl">ZONE</div><div class="val" style="color:#38bdf8;">OPEN CITY 3D</div></div>
 </div>
-<div id="hint">Car Stopped! Press [F] to Enter</div>
-<div id="ov">
-  <h1 id="ti">VICE CITY 3D</h1>
-  <p id="sub"><b>Mouse</b> : Rotate Camera | <b>W A S D</b> : Move / Drive | <b>F</b> : Enter / Exit Car</p>
-  <p>Watch your <b>Health Bar</b> — high-speed crashes cause vehicle damage!</p>
-  <button onclick="start()">PLAY 3D CITY</button>
+<div id="speedo">
+  <div id="kmh">0</div>
+  <div class="lbl" style="margin-top:4px; color:#f97316;">KM/H &bull; <span id="gear">D</span></div>
+</div>
+<div id="menu">
+  <h1>OPEN WORLD <span>3D DRIVE</span></h1>
+  <p><b>W</b> : Forward &nbsp;&bull;&nbsp; <b>S</b> : Reverse / Brake</p>
+  <p><b>A</b> : Turn Left &nbsp;&bull;&nbsp; <b>D</b> : Turn Right &nbsp;&bull;&nbsp; <b>SPACE</b> : Handbrake</p>
+  <button onclick="startGame()">DRIVE NOW</button>
 </div>
 <canvas id="gl"></canvas>
 <script>
@@ -38,23 +41,26 @@
   var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
   gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST);
 
-  var vs = "attribute vec3 p; uniform mat4 m; void main(){ gl_Position = m * vec4(p, 1.0); }";
-  var fs = "precision mediump float; uniform vec3 c; void main(){ gl_FragColor = vec4(c, 1.0); }";
+  var vs = "attribute vec3 p; attribute vec3 n; uniform mat4 m; uniform mat4 normMat; varying vec3 vNorm; void main(){ gl_Position = m * vec4(p, 1.0); vNorm = mat3(normMat) * n; }";
+  var fs = "precision mediump float; uniform vec3 c; varying vec3 vNorm; void main(){ vec3 light = normalize(vec3(0.5, 1.0, 0.4)); float diff = max(dot(normalize(vNorm), light), 0.35); gl_FragColor = vec4(c * diff, 1.0); }";
   function sh(t, s){ var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
   var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
   gl.linkProgram(pr); gl.useProgram(pr);
 
-  var pLoc = gl.getAttribLocation(pr, "p"), mLoc = gl.getUniformLocation(pr, "m"), cLoc = gl.getUniformLocation(pr, "c");
-  var boxV = new Float32Array([
-    -1,-1,1, 1,-1,1, 1,1,1, -1,-1,1, 1,1,1, -1,1,1,
-    -1,-1,-1, -1,1,-1, 1,1,-1, -1,-1,-1, 1,1,-1, 1,-1,-1,
-    -1,1,-1, -1,1,1, 1,1,1, -1,1,-1, 1,1,1, 1,1,-1,
-    -1,-1,-1, 1,-1,-1, 1,-1,1, -1,-1,-1, 1,-1,1, -1,-1,1,
-    1,-1,-1, 1,1,-1, 1,1,1, 1,-1,-1, 1,1,1, 1,-1,1,
-    -1,-1,-1, -1,-1,1, -1,1,1, -1,-1,-1, -1,1,1, -1,1,-1
+  var pLoc = gl.getAttribLocation(pr, "p"), nLoc = gl.getAttribLocation(pr, "n");
+  var mLoc = gl.getUniformLocation(pr, "m"), nmLoc = gl.getUniformLocation(pr, "normMat"), cLoc = gl.getUniformLocation(pr, "c");
+
+  var cubeData = new Float32Array([
+    -1,-1,1,0,0,1, 1,-1,1,0,0,1, 1,1,1,0,0,1, -1,-1,1,0,0,1, 1,1,1,0,0,1, -1,1,1,0,0,1,
+    -1,-1,-1,0,0,-1, -1,1,-1,0,0,-1, 1,1,-1,0,0,-1, -1,-1,-1,0,0,-1, 1,1,-1,0,0,-1, 1,-1,-1,0,0,-1,
+    -1,1,-1,0,1,0, -1,1,1,0,1,0, 1,1,1,0,1,0, -1,1,-1,0,1,0, 1,1,1,0,1,0, 1,1,-1,0,1,0,
+    -1,-1,-1,0,-1,0, 1,-1,-1,0,-1,0, 1,-1,1,0,-1,0, -1,-1,-1,0,-1,0, 1,-1,1,0,-1,0, -1,-1,1,0,-1,0,
+    1,-1,-1,1,0,0, 1,1,-1,1,0,0, 1,1,1,1,0,0, 1,-1,-1,1,0,0, 1,1,1,1,0,0, 1,-1,1,1,0,0,
+    -1,-1,-1,-1,0,0, -1,-1,1,-1,0,0, -1,1,1,-1,0,0, -1,-1,-1,-1,0,0, -1,1,1,-1,0,0, -1,1,-1,-1,0,0
   ]);
-  var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, boxV, gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(pLoc); gl.vertexAttribPointer(pLoc, 3, gl.FLOAT, false, 0, 0);
+  var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, cubeData, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(pLoc); gl.vertexAttribPointer(pLoc, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(nLoc); gl.vertexAttribPointer(nLoc, 3, gl.FLOAT, false, 24, 12);
 
   function mul(a, b) {
     var r = new Float32Array(16);
@@ -71,224 +77,124 @@
   function rx(a) { var c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
   var vpMat;
   function drawBox(x, y, z, w, h, d, ang, col) {
-    var m = mul(sc(w/2, h/2, d/2), mul(ry(ang), tr(x, y, z)));
+    var rot = ry(ang);
+    var m = mul(sc(w/2, h/2, d/2), mul(rot, tr(x, y, z)));
     gl.uniformMatrix4fv(mLoc, false, mul(m, vpMat));
+    gl.uniformMatrix4fv(nmLoc, false, rot);
     gl.uniform3fv(cLoc, col);
     gl.drawArrays(gl.TRIANGLES, 0, 36);
   }
 
-  var run = false, activeCar = null, cash = 500, hp = 100, walkT = 0, keys = {};
-  var camYaw = 0, camPitch = 0.28;
-  var p = { x: 0, z: 14, a: 0 }, cp = { x: 0, z: -40 };
-  var cars = [
-    { x: 3.5, z: 4, a: 0, s: 0.22, col: [0.96, 0.96, 0.98], auto: true },
-    { x: -3.5, z: -35, a: Math.PI, s: 0.22, col: [0.95, 0.25, 0.25], auto: true },
-    { x: 45, z: 3.5, a: Math.PI/2, s: 0.22, col: [0.15, 0.75, 0.95], auto: true },
-    { x: -45, z: -3.5, a: -Math.PI/2, s: 0.22, col: [0.98, 0.8, 0.1], auto: true }
-  ];
-  var peds = [
-    { x: 8, z: 12, a: 0, col: [0.95, 0.7, 0.1] }, { x: -8, z: -15, a: Math.PI, col: [0.8, 0.3, 0.9] },
-    { x: 25, z: 8, a: Math.PI/2, col: [0.2, 0.85, 0.4] }, { x: -30, z: -8, a: -Math.PI/2, col: [0.95, 0.4, 0.6] }
-  ];
-  var structures = [
-    { x: -22, z: -22, w: 16, h: 10, d: 14, col: [0.95, 0.45, 0.7], type: 'shop', sign: [0.1, 0.9, 0.9] },
-    { x: 22, z: -22, w: 16, h: 10, d: 14, col: [0.2, 0.75, 0.95], type: 'shop', sign: [0.98, 0.85, 0.1] },
-    { x: -22, z: 22, w: 14, h: 8, d: 14, col: [0.95, 0.9, 0.8], type: 'house', roof: [0.85, 0.25, 0.2] },
-    { x: 22, z: 22, w: 14, h: 8, d: 14, col: [0.85, 0.92, 0.98], type: 'house', roof: [0.2, 0.45, 0.85] },
-    { x: -65, z: -22, w: 18, h: 12, d: 16, col: [0.75, 0.5, 0.98], type: 'shop', sign: [0.98, 0.2, 0.6] },
-    { x: 65, z: -22, w: 14, h: 8, d: 14, col: [0.98, 0.88, 0.75], type: 'house', roof: [0.15, 0.65, 0.35] },
-    { x: -65, z: 22, w: 14, h: 8, d: 14, col: [0.95, 0.95, 0.95], type: 'house', roof: [0.85, 0.25, 0.2] },
-    { x: 65, z: 22, w: 16, h: 10, d: 14, col: [0.98, 0.65, 0.2], type: 'shop', sign: [0.2, 0.95, 0.4] }
+  var run = false, pts = 0, keys = {};
+  var car = { x: 0, z: 10, a: 0, s: 0, steer: 0 };
+  var cp = { x: 0, z: -45 };
+  var buildings = [
+    {x:-24,z:-24,w:16,h:22,d:16,c:[0.85,0.35,0.25]}, {x:24,z:-24,w:16,h:28,d:16,c:[0.2,0.55,0.85]},
+    {x:-24,z:24,w:16,h:18,d:16,c:[0.9,0.75,0.2]},   {x:24,z:24,w:16,h:24,d:16,c:[0.25,0.75,0.45]},
+    {x:-72,z:-24,w:18,h:30,d:18,c:[0.55,0.35,0.85]},{x:72,z:-24,w:18,h:20,d:18,c:[0.9,0.45,0.65]},
+    {x:-72,z:24,w:18,h:25,d:18,c:[0.25,0.75,0.8]},  {x:72,z:24,w:18,h:26,d:18,c:[0.85,0.55,0.25]}
   ];
 
-  // Mouse Look Controls (Pointer Lock + Hover Fallback)
-  cv.onclick = function() { if (run && cv.requestPointerLock) cv.requestPointerLock(); };
-  window.onmousemove = function(e) {
-    if (!run) return;
-    if (document.pointerLockElement === cv) {
-      camYaw -= e.movementX * 0.004;
-      camPitch = Math.max(0.08, Math.min(0.75, camPitch + e.movementY * 0.003));
-    } else {
-      camYaw = -((e.clientX / W) - 0.5) * 3.2;
-      camPitch = 0.12 + (e.clientY / H) * 0.45;
-    }
-  };
-
-  function damagePlayer(amt) {
-    hp = Math.max(0, hp - amt);
-    document.getElementById('hpBar').style.width = hp + '%';
-    var fl = document.getElementById('flash');
-    fl.style.opacity = 1; setTimeout(function(){ fl.style.opacity = 0; }, 160);
-    if (hp <= 0) {
-      run = false;
-      if (document.exitPointerLock) document.exitPointerLock();
-      document.getElementById('ov').style.display = 'flex';
-      document.getElementById('ti').innerText = 'WASTED!';
-      document.getElementById('sub').innerText = 'Your vehicle was wrecked in an accident!';
-    }
-  }
-
-  window.onkeydown = function(e) {
-    var k = e.key.toLowerCase(); keys[k] = true;
-    if (k === 'f' && run) {
-      if (!activeCar) {
-        for (var i = 0; i < cars.length; i++) {
-          if (Math.hypot(p.x - cars[i].x, p.z - cars[i].z) < 8) {
-            activeCar = cars[i]; activeCar.auto = false; activeCar.s = 0;
-            document.getElementById('mode').innerText = 'DRIVING VEHICLE • MOUSE TO LOOK';
-            break;
-          }
-        }
-      } else {
-        p.x = activeCar.x - 2.6; p.z = activeCar.z; activeCar = null;
-        document.getElementById('mode').innerText = 'TPP ON FOOT • MOUSE TO LOOK';
-      }
-    }
-  };
+  window.onkeydown = function(e) { keys[e.key.toLowerCase()] = true; };
   window.onkeyup = function(e) { keys[e.key.toLowerCase()] = false; };
+  window.onresize = function() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; gl.viewport(0, 0, W, H); };
 
-  function start() {
-    document.getElementById('ov').style.display = 'none';
-    hp = 100; document.getElementById('hpBar').style.width = '100%';
-    activeCar = null; p.x = 0; p.z = 14; run = true;
-    if (cv.requestPointerLock) cv.requestPointerLock();
-    loop();
-  }
+  function startGame() { document.getElementById('menu').style.display = 'none'; run = true; loop(); }
 
   function loop() {
     if (!run) return;
-    var moving = false;
 
-    for (var i = 0; i < cars.length; i++) {
-      var c = cars[i];
-      if (c !== activeCar && c.auto) {
-        var distPlayer = Math.hypot(p.x - c.x, p.z - c.z);
-        if (!activeCar && distPlayer < 9) { c.s *= 0.8; if (c.s < 0.01) c.s = 0; }
-        else { c.s += (0.22 - c.s) * 0.05; }
-        c.x -= Math.sin(c.a) * c.s; c.z -= Math.cos(c.a) * c.s;
-        if (c.x > 110) c.x = -110; if (c.x < -110) c.x = 110;
-        if (c.z > 110) c.z = -110; if (c.z < -110) c.z = 110;
-      }
+    // W / S Forward & Reverse Controls
+    if (keys['w'] || keys['arrowup']) car.s += 0.032;
+    else if (keys['s'] || keys['arrowdown']) car.s -= 0.038;
+    else car.s *= 0.96;
+
+    // Handbrake (Space)
+    if (keys[' ']) car.s *= 0.88;
+    car.s = Math.max(-0.45, Math.min(1.25, car.s));
+
+    // A / D Left & Right Steering
+    var targetSteer = 0;
+    if (keys['a'] || keys['arrowleft']) targetSteer = 1;
+    if (keys['d'] || keys['arrowright']) targetSteer = -1;
+    car.steer += (targetSteer - car.steer) * 0.18;
+
+    if (Math.abs(car.s) > 0.015) {
+      car.a += car.steer * 0.042 * (car.s > 0 ? 1 : -1);
     }
 
-    for (var j = 0; j < peds.length; j++) {
-      var pd = peds[j];
-      pd.x -= Math.sin(pd.a) * 0.06; pd.z -= Math.cos(pd.a) * 0.06;
-      if (Math.abs(pd.x) > 100 || Math.abs(pd.z) > 100) pd.a += Math.PI;
+    var nx = car.x - Math.sin(car.a) * car.s;
+    var nz = car.z - Math.cos(car.a) * car.s;
+
+    // Building Collision Check
+    var hit = false;
+    for (var i = 0; i < buildings.length; i++) {
+      var b = buildings[i];
+      if (Math.abs(nx - b.x) < b.w/2 + 1.3 && Math.abs(nz - b.z) < b.d/2 + 2.2) hit = true;
     }
+    if (Math.abs(nx) > 165 || Math.abs(nz) > 165) hit = true;
 
-    if (!activeCar) {
-      if (keys['a'] || keys['arrowleft']) p.a += 0.05;
-      if (keys['d'] || keys['arrowright']) p.a -= 0.05;
-      if (keys['w'] || keys['arrowup']) { p.x -= Math.sin(p.a)*0.24; p.z -= Math.cos(p.a)*0.24; moving = true; }
-      if (keys['s'] || keys['arrowdown']) { p.x += Math.sin(p.a)*0.16; p.z += Math.cos(p.a)*0.16; moving = true; }
-      if (moving) walkT += 0.25;
+    if (hit) car.s = -car.s * 0.4;
+    else { car.x = nx; car.z = nz; }
 
-      var nearCar = false;
-      for (var k = 0; k < cars.length; k++) if (Math.hypot(p.x - cars[k].x, p.z - cars[k].z) < 8) nearCar = true;
-      document.getElementById('hint').style.display = nearCar ? 'block' : 'none';
-    } else {
-      document.getElementById('hint').style.display = 'none';
-      if (keys['w'] || keys['arrowup']) activeCar.s += 0.035;
-      else if (keys['s'] || keys['arrowdown']) activeCar.s -= 0.04;
-      else activeCar.s *= 0.96;
-      activeCar.s = Math.max(-0.35, Math.min(1.3, activeCar.s));
-      if (Math.abs(activeCar.s) > 0.02) activeCar.a += ((keys['a']||keys['arrowleft']?1:0) - (keys['d']||keys['arrowright']?1:0)) * 0.045 * (activeCar.s>0?1:-1);
-
-      var nx = activeCar.x - Math.sin(activeCar.a) * activeCar.s;
-      var nz = activeCar.z - Math.cos(activeCar.a) * activeCar.s;
-      var crashed = false;
-
-      // Building Collision Check
-      for (var s = 0; s < structures.length; s++) {
-        var st = structures[s];
-        if (Math.abs(nx - st.x) < st.w/2 + 1.2 && Math.abs(nz - st.z) < st.d/2 + 2.0) crashed = true;
-      }
-      // Traffic Car Accident Collision Check
-      for (var cIdx = 0; cIdx < cars.length; cIdx++) {
-        if (cars[cIdx] !== activeCar && Math.hypot(nx - cars[cIdx].x, nz - cars[cIdx].z) < 3.2) {
-          crashed = true;
-          cars[cIdx].x -= Math.sin(activeCar.a) * 1.5;
-          cars[cIdx].z -= Math.cos(activeCar.a) * 1.5;
-        }
-      }
-
-      if (crashed) {
-        if (Math.abs(activeCar.s) > 0.35) damagePlayer(Math.floor(Math.abs(activeCar.s) * 28));
-        activeCar.s = -activeCar.s * 0.45;
-      } else {
-        activeCar.x = nx; activeCar.z = nz;
-      }
-      p.x = activeCar.x; p.z = activeCar.z;
-    }
-
-    gl.clearColor(0.95, 0.5, 0.75, 1.0);
+    // Daylight Sky & 3D Lighting Render
+    gl.clearColor(0.45, 0.75, 0.98, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // Camera with Mouse Yaw & Pitch Control
-    var tx = activeCar ? activeCar.x : p.x, tz = activeCar ? activeCar.z : p.z;
-    var totalYaw = (activeCar ? activeCar.a : p.a) + camYaw;
-    var camDist = activeCar ? 8.5 : 5.5, camH = activeCar ? 3.6 : 2.9;
-    var cx = tx + Math.sin(totalYaw) * camDist, cz = tz + Math.cos(totalYaw) * camDist;
-    var view = mul(tr(-cx, -camH, -cz), mul(ry(-totalYaw), rx(camPitch)));
-    vpMat = mul(view, persp(1.05, W/H, 0.1, 300));
+    // Smooth TPP Camera behind the Car
+    var camDist = 8.5, camH = 3.6;
+    var cx = car.x + Math.sin(car.a) * camDist;
+    var cz = car.z + Math.cos(car.a) * camDist;
+    var view = mul(tr(-cx, -camH, -cz), mul(ry(-car.a), rx(0.24)));
+    vpMat = mul(view, persp(1.05, W/H, 0.1, 350));
 
-    drawBox(0, -0.5, 0, 360, 1, 360, 0, [0.1, 0.52, 0.25]);
-    drawBox(110, -0.45, 0, 50, 1, 360, 0, [0.98, 0.88, 0.35]);
-    drawBox(160, -0.4, 0, 80, 1, 360, 0, [0.02, 0.52, 0.82]);
-
-    for (var r = -45; r <= 45; r += 45) {
-      drawBox(r, -0.43, 0, 16, 1, 320, 0, [0.55, 0.58, 0.62]);
-      drawBox(r, -0.41, 0, 11, 1, 320, 0, [0.16, 0.19, 0.26]);
-      drawBox(0, -0.42, r, 320, 1, 16, 0, [0.55, 0.58, 0.62]);
-      drawBox(0, -0.40, r, 320, 1, 11, 0, [0.16, 0.19, 0.26]);
+    // Open World Terrain, Roads & Sidewalks
+    drawBox(0, -0.5, 0, 360, 1, 360, 0, [0.15, 0.58, 0.25]);
+    for (var r = -48; r <= 48; r += 48) {
+      drawBox(r, -0.43, 0, 16, 1, 340, 0, [0.6, 0.62, 0.65]);
+      drawBox(r, -0.41, 0, 12, 1, 340, 0, [0.18, 0.2, 0.25]);
+      drawBox(0, -0.42, r, 340, 1, 16, 0, [0.6, 0.62, 0.65]);
+      drawBox(0, -0.40, r, 340, 1, 12, 0, [0.18, 0.2, 0.25]);
     }
 
-    for (var i = 0; i < structures.length; i++) {
-      var st = structures[i];
-      drawBox(st.x, st.h/2, st.z, st.w, st.h, st.d, 0, st.col);
-      if (st.type === 'shop') {
-        drawBox(st.x, st.h + 1.2, st.z, st.w * 0.8, 1.8, st.d * 0.8, 0, st.sign);
-        drawBox(st.x, 2.2, st.z + st.d/2 + 0.1, st.w * 0.7, 3.2, 0.2, 0, [0.1, 0.15, 0.25]);
-      } else {
-        drawBox(st.x, st.h + 1.5, st.z, st.w * 0.85, 3.0, st.d * 0.85, 0, st.roof);
-        drawBox(st.x, 1.8, st.z + st.d/2 + 0.1, 2.2, 3.5, 0.2, 0, [0.45, 0.22, 0.08]);
-      }
+    // Buildings & Trees
+    for (var i = 0; i < buildings.length; i++) {
+      var b = buildings[i];
+      drawBox(b.x, b.h/2, b.z, b.w, b.h, b.d, 0, b.c);
     }
 
-    for (var pt = -120; pt <= 120; pt += 24) {
-      drawBox(88, 3.5, pt, 0.6, 7.0, 0.6, 0, [0.45, 0.25, 0.1]);
-      drawBox(88, 7.2, pt, 4.2, 1.2, 4.2, 0.4, [0.1, 0.68, 0.25]);
+    // Glowing Checkpoint Target
+    drawBox(cp.x, 1.2, cp.z, 2.6, 2.4, 2.6, performance.now()*0.003, [0.98, 0.45, 0.08]);
+    if (Math.hypot(car.x - cp.x, car.z - cp.z) < 4.2) {
+      pts++;
+      document.getElementById('pts').innerText = pts;
+      var spots = [-96, -48, 0, 48, 96];
+      cp.x = spots[Math.floor(Math.random() * 5)];
+      cp.z = spots[Math.floor(Math.random() * 5)];
     }
 
-    drawBox(cp.x, 1, cp.z, 2.5, 2, 2.5, performance.now()*0.003, [0.95, 0.1, 0.55]);
-    if (Math.hypot(tx - cp.x, tz - cp.z) < 3.8) {
-      cash += 250; document.getElementById('cash').innerText = '$' + String(cash).padStart(8, '0');
-      var spots = [-90, -45, 0, 45];
-      cp.x = spots[Math.floor(Math.random() * 4)]; cp.z = spots[Math.floor(Math.random() * 4)];
+    // Detailed 3D Sports Car (Body, Cabin, Spoiler, Tail Lights & 4 Wheels)
+    var cosA = Math.cos(car.a), sinA = Math.sin(car.a);
+    drawBox(car.x, 0.55, car.z, 2.1, 0.6, 4.5, car.a, [0.92, 0.15, 0.15]);
+    drawBox(car.x, 1.05, car.z + cosA*0.15, 1.65, 0.5, 2.1, car.a, [0.08, 0.1, 0.15]);
+    drawBox(car.x + sinA*2.0, 1.15, car.z + cosA*2.0, 2.0, 0.1, 0.35, car.a, [0.1, 0.1, 0.12]);
+    // Brake / Tail Lights
+    var brakeCol = (keys['s'] || keys[' ']) ? [1.0, 0.1, 0.1] : [0.55, 0.05, 0.05];
+    drawBox(car.x + sinA*2.26, 0.65, car.z + cosA*2.26, 1.8, 0.16, 0.08, car.a, brakeCol);
+
+    // 4 Wheels
+    var wx = [-1.05, 1.05, -1.05, 1.05], wz = [-1.35, -1.35, 1.35, 1.35];
+    for (var w = 0; w < 4; w++) {
+      var px = car.x + wx[w]*cosA + wz[w]*sinA;
+      var pz = car.z - wx[w]*sinA + wz[w]*cosA;
+      var wAng = car.a + (w < 2 ? car.steer * 0.35 : 0);
+      drawBox(px, 0.4, pz, 0.36, 0.8, 0.8, wAng, [0.08, 0.08, 0.1]);
     }
 
-    for (var i = 0; i < cars.length; i++) {
-      var c = cars[i];
-      drawBox(c.x, 0.5, c.z, 2.1, 0.6, 4.4, c.a, c.col);
-      drawBox(c.x, 1.0, c.z, 1.6, 0.5, 2.0, c.a, [0.1, 0.12, 0.18]);
-    }
-
-    for (var j = 0; j < peds.length; j++) {
-      var pd = peds[j];
-      drawBox(pd.x, 0.9, pd.z, 0.65, 1.0, 0.35, pd.a, pd.col);
-      drawBox(pd.x, 1.65, pd.z, 0.4, 0.4, 0.4, pd.a, [0.98, 0.75, 0.55]);
-    }
-
-    if (!activeCar) {
-      var swing = moving ? Math.sin(walkT) * 0.38 : 0;
-      var cosA = Math.cos(p.a), sinA = Math.sin(p.a);
-      drawBox(p.x - cosA*0.2, 0.45, p.z + sinA*0.2 + swing*cosA, 0.26, 0.9, 0.3, p.a, [0.12, 0.28, 0.72]);
-      drawBox(p.x + cosA*0.2, 0.45, p.z - sinA*0.2 - swing*cosA, 0.26, 0.9, 0.3, p.a, [0.12, 0.28, 0.72]);
-      drawBox(p.x, 1.35, p.z, 0.75, 0.9, 0.4, p.a, [0.05, 0.75, 0.85]);
- drawBox(p.x, 2.02, p.z, 0.44, 0.42, 0.44, p.a, [0.98, 0.75, 0.55]);
-      drawBox(p.x, 2.25, p.z, 0.46, 0.16, 0.46, p.a, [0.1, 0.1, 0.12]);
-    }
+    // Speedometer Update
+    var kmh = Math.floor(Math.abs(car.s) * 145);
+    document.getElementById('kmh').innerText = kmh;
+    document.getElementById('gear').innerText = car.s < -0.02 ? 'R' : 'D';
 
     requestAnimationFrame(loop);
   }
