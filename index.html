@@ -1,195 +1,125 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vice City 3D Open World</title>
+<title>Vice City 3D</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-  body { background: #1e1b4b; overflow: hidden; color: white; }
-  #hud { position: absolute; top: 18px; right: 24px; text-align: right; pointer-events: none; z-index: 10; }
-  .money { font-size: 32px; font-weight: 900; color: #4ade80; text-shadow: 2px 2px 0 #000; font-family: monospace; }
-  .mode { font-size: 14px; font-weight: bold; color: #f472b6; letter-spacing: 1.5px; text-shadow: 1px 1px 0 #000; margin-top: 4px; }
-  #hint { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.75); border: 1px solid #f472b6; padding: 10px 22px; border-radius: 8px; font-size: 15px; font-weight: bold; color: #fbcfe8; z-index: 10; display: none; }
-  #ov { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(88,28,135,0.9)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 20; padding: 20px; }
-  h1 { font-size: 50px; font-weight: 900; font-style: italic; color: #f472b6; text-shadow: 0 4px 20px rgba(244,114,182,0.7); letter-spacing: 2px; }
-  h1 span { color: #38bdf8; }
-  .sub { color: #fde047; font-size: 14px; letter-spacing: 3px; font-weight: bold; margin: 8px 0 20px; }
-  p { color: #f1f5f9; font-size: 15px; margin-bottom: 6px; }
-  button { margin-top: 22px; padding: 16px 52px; font-size: 20px; font-weight: 900; font-style: italic; background: linear-gradient(90deg, #ec4899, #8b5cf6); color: white; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 8px 25px rgba(236,72,153,0.5); }
+  body { margin: 0; background: #1e1b4b; overflow: hidden; font-family: Arial, sans-serif; color: white; }
+  #hud { position: absolute; top: 15px; right: 20px; text-align: right; z-index: 5; pointer-events: none; }
+  #cash { font-size: 28px; font-weight: bold; color: #4ade80; font-family: monospace; text-shadow: 2px 2px 0 #000; }
+  #info { font-size: 13px; color: #f472b6; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+  #hint { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 8px 18px; border-radius: 6px; border: 1px solid #f472b6; font-size: 14px; display: none; }
+  #ov { position: absolute; inset: 0; background: rgba(15,23,42,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; }
+  h1 { font-size: 44px; color: #f472b6; font-style: italic; margin: 0 0 10px; }
+  button { padding: 14px 42px; font-size: 20px; font-weight: bold; background: #ec4899; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 15px; }
 </style>
 </head>
 <body>
 <div id="hud">
-  <div class="money" id="cash">$00000500</div>
-  <div class="mode" id="modeTxt">ON FOOT &bull; OCEAN BEACH</div>
+  <div id="cash">$00000500</div>
+  <div id="info">ON FOOT - OCEAN BEACH</div>
 </div>
-<div id="hint">Press [F] to Enter Sports Car</div>
+<div id="hint">Press [F] to Enter Car</div>
 <div id="ov">
-  <h1>VICE <span>CITY 3D</span></h1>
-  <div class="sub">OPEN WORLD FREE ROAM</div>
-  <p><b>W A S D / Arrows</b> : Walk or Drive Car</p>
-  <p><b>F</b> : Enter / Exit Car &nbsp;&bull;&nbsp; <b>SPACE</b> : Jump / Handbrake</p>
-  <p>Drive into glowing <b>Pink Checkpoints</b> to earn Cash!</p>
-  <button id="btn">ENTER VICE CITY</button>
+  <h1>VICE CITY 3D</h1>
+  <p><b>W A S D / Arrows</b> : Walk or Drive | <b>F</b> : Enter / Exit Car</p>
+  <button onclick="start()">PLAY VICE CITY</button>
 </div>
-<script src="https://jsdelivr.net"></script>
+<canvas id="c"></canvas>
 <script>
-  var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf472b6);
-  scene.fog = new THREE.FogExp2(0xf472b6, 0.0055);
+  var c = document.getElementById('c'), ctx = c.getContext('2d');
+  var W = c.width = window.innerWidth, H = c.height = window.innerHeight;
+  window.onresize = function() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; };
 
-  var camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 400);
-  var renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  document.body.appendChild(renderer.domElement);
+  var run = false, inCar = false, cash = 500, keys = {};
+  var p = { x: 0, y: 0, a: 0 };
+  var car = { x: 80, y: 0, a: 0, s: 0 };
+  var cp = { x: 0, y: -250 };
+  var blds = [
+    {x:-220,y:-220,w:140,d:140,h:120,c:'#f472b6'}, {x:120,y:-220,w:140,d:140,h:150,c:'#38bdf8'},
+    {x:-220,y:120,w:140,d:140,h:100,c:'#c084fc'}, {x:120,y:120,w:140,d:140,h:130,c:'#facc15'}
+  ];
 
-  var hemi = new THREE.HemisphereLight(0xfff1f2, 0x1e1b4b, 1.0); scene.add(hemi);
-  var sun = new THREE.DirectionalLight(0xfef08a, 1.4); sun.position.set(40, 70, 30); sun.castShadow = true; scene.add(sun);
-
-  // City Ground, Ocean & Beach Sand
-  var grass = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-  grass.rotation.x = -Math.PI / 2; scene.add(grass);
-
-  var sand = new THREE.Mesh(new THREE.PlaneGeometry(90, 400), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
-  sand.rotation.x = -Math.PI / 2; sand.position.set(95, 0.02, 0); scene.add(sand);
-
-  var ocean = new THREE.Mesh(new THREE.PlaneGeometry(150, 400), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2 }));
-  ocean.rotation.x = -Math.PI / 2; ocean.position.set(190, 0.04, 0); scene.add(ocean);
-
-  // Cross Roads Grid
-  var roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-  for (var r = -120; r <= 60; r += 60) {
-    var rz = new THREE.Mesh(new THREE.PlaneGeometry(14, 360), roadMat);
-    rz.rotation.x = -Math.PI / 2; rz.position.set(r, 0.05, 0); scene.add(rz);
-    var rx = new THREE.Mesh(new THREE.PlaneGeometry(240, 14), roadMat);
-    rx.rotation.x = -Math.PI / 2; rx.position.set(-30, 0.06, r); scene.add(rx);
-  }
-  // Vice City Neon Buildings & Palm Trees
-  var bCols = [0xf472b6, 0x38bdf8, 0xc084fc, 0xfacc15, 0xf8fafc];
-  var colliders = [];
-  for (var x = -90; x <= 30; x += 60) {
-    for (var z = -90; z <= 30; z += 60) {
-      var bh = 16 + Math.random() * 26;
-      var bMesh = new THREE.Mesh(new THREE.BoxGeometry(26, bh, 26), new THREE.MeshStandardMaterial({ color: bCols[Math.abs(x + z) % 5], roughness: 0.4 }));
-      bMesh.position.set(x, bh / 2, z); scene.add(bMesh);
-      colliders.push({ x: x, z: z, r: 14.5 });
-    }
-  }
-
-  var trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
-  var leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a });
-  for (var p = -140; p <= 140; p += 28) {
-    var tree = new THREE.Group();
-    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 8, 8), trunkMat); trunk.position.y = 4; tree.add(trunk);
-    var top = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2.5, 7), leafMat); top.position.y = 8.5; tree.add(top);
-    tree.position.set(68, 0, p); scene.add(tree);
-  }
-
-  // Tommy Vercetti Character
-  var player = new THREE.Group();
-  var pants = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.9, 0.4), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 })); pants.position.y = 0.45; player.add(pants);
-  var shirt = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.9, 0.45), new THREE.MeshStandardMaterial({ color: 0x06b6d4 })); shirt.position.y = 1.35; player.add(shirt);
-  var head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshStandardMaterial({ color: 0xfdba74 })); head.position.y = 2.05; player.add(head);
-  var hair = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.48), new THREE.MeshStandardMaterial({ color: 0x1e293b })); hair.position.y = 2.3; player.add(hair);
-  player.position.set(0, 0, 15);
-  scene.add(player);
-
-  // Vice City Sports Car (Infernus / Cheetah)
-  var car = new THREE.Group();
-  var cBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.65, 4.6), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.2 })); cBody.position.y = 0.6; car.add(cBody);
-  var cTop = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 2.2), new THREE.MeshStandardMaterial({ color: 0x0f172a })); cTop.position.set(0, 1.15, -0.1); car.add(cTop);
-  var cTail = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.15, 0.1), new THREE.MeshBasicMaterial({ color: 0xff1e56 })); cTail.position.set(0, 0.75, 2.31); car.add(cTail);
-  car.position.set(3, 0, 6);
-  scene.add(car);
-
-  // Pink Mission Checkpoint Ring
-  var cp = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.25, 12, 24), new THREE.MeshBasicMaterial({ color: 0xec4899 }));
-  cp.rotation.x = Math.PI / 2; cp.position.set(0, 0.4, -30);
-  scene.add(cp);
-
-  var play = false, inCar = false, cash = 500, carSpd = 0, pVy = 0;
-  var keys = {};
-  var hint = document.getElementById('hint'), cashEl = document.getElementById('cash'), modeEl = document.getElementById('modeTxt');
-
-  document.getElementById('btn').onclick = function() { document.getElementById('ov').style.display = 'none'; play = true; };
   window.onkeydown = function(e) {
-    keys[e.key.toLowerCase()] = true;
-    if (e.key.toLowerCase() === 'f' && play) {
-      if (!inCar && player.position.distanceTo(car.position) < 4.5) {
-        inCar = true; player.visible = false; hint.style.display = 'none';
-        modeEl.innerText = "DRIVING INFERNUS • VICE BEACH";
+    var k = e.key.toLowerCase(); keys[k] = true;
+    if (k === 'f' && run) {
+      if (!inCar && Math.hypot(p.x - car.x, p.y - car.y) < 70) {
+        inCar = true; document.getElementById('info').innerText = 'DRIVING SPORTS CAR';
       } else if (inCar) {
-        inCar = false; player.visible = true;
-        player.position.set(car.position.x - 2.2, 0, car.position.z);
-        modeEl.innerText = "ON FOOT • OCEAN BEACH";
+        inCar = false; p.x = car.x - 45; p.y = car.y;
+        document.getElementById('info').innerText = 'ON FOOT - OCEAN BEACH';
       }
     }
-    if (e.code === 'Space' && !inCar && player.position.y <= 0.05) pVy = 0.22;
   };
   window.onkeyup = function(e) { keys[e.key.toLowerCase()] = false; };
-  window.onresize = function() { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); };
 
-  function hitBuilding(nx, nz) {
-    for (var i = 0; i < colliders.length; i++) {
-      if (Math.abs(nx - colliders[i].x) < colliders[i].r && Math.abs(nz - colliders[i].z) < colliders[i].r) return true;
-    }
-    return false;
+  function start() { document.getElementById('ov').style.display = 'none'; run = true; loop(); }
+
+  function draw3DBox(x, y, w, d, h, col, topCol) {
+    var camX = inCar ? car.x : p.x, camY = inCar ? car.y : p.y;
+    var sx = W/2 + (x - camX), sy = H/2 + (y - camY);
+    var tx = sx + (sx - W/2) * (h * 0.0022), ty = sy + (sy - H/2) * (h * 0.0022) - h * 0.6;
+    ctx.fillStyle = col; ctx.fillRect(sx - w/2, sy - d/2, w, d);
+    ctx.fillStyle = topCol; ctx.fillRect(tx - w/2, ty - d/2, w, d);
   }
 
-  function animate() {
-    requestAnimationFrame(animate);
-    if (play) {
-      cp.rotation.z += 0.05;
-      if (!inCar) {
-        var walkSpd = 0.24;
-        if (keys['a'] || keys['arrowleft']) player.rotation.y += 0.05;
-        if (keys['d'] || keys['arrowright']) player.rotation.y -= 0.05;
-        var dx = 0, dz = 0;
-        if (keys['w'] || keys['arrowup']) { dx -= Math.sin(player.rotation.y) * walkSpd; dz -= Math.cos(player.rotation.y) * walkSpd; }
-        if (keys['s'] || keys['arrowdown']) { dx += Math.sin(player.rotation.y) * walkSpd * 0.6; dz += Math.cos(player.rotation.y) * walkSpd * 0.6; }
-        if (!hitBuilding(player.position.x + dx, player.position.z + dz)) { player.position.x += dx; player.position.z += dz; }
-
-        player.position.y += pVy; pVy -= 0.012;
-        if (player.position.y < 0) { player.position.y = 0; pVy = 0; }
-
-        hint.style.display = player.position.distanceTo(car.position) < 4.5 ? 'block' : 'none';
-        var camOff = new THREE.Vector3(0, 3.8, 7.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.rotation.y);
-        camera.position.lerp(player.position.clone().add(camOff), 0.15);
-        camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
-      } else {
-        if (keys['w'] || keys['arrowup']) carSpd += 0.03;
-        else if (keys['s'] || keys['arrowdown']) carSpd -= 0.04;
-        else carSpd *= 0.96;
-        if (keys[' ']) carSpd *= 0.9;
-        carSpd = Math.max(-0.4, Math.min(1.25, carSpd));
-
-        if (Math.abs(carSpd) > 0.02) {
-          var dir = carSpd > 0 ? 1 : -1;
-          if (keys['a'] || keys['arrowleft']) car.rotation.y += 0.045 * dir;
-          if (keys['d'] || keys['arrowright']) car.rotation.y -= 0.045 * dir;
-        }
-        var cx = -Math.sin(car.rotation.y) * carSpd, cz = -Math.cos(car.rotation.y) * carSpd;
-        if (!hitBuilding(car.position.x + cx, car.position.z + cz)) { car.position.x += cx; car.position.z += cz; }
-        else carSpd = -carSpd * 0.4;
-
-        var cOff = new THREE.Vector3(0, 4.5, 10.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
-        camera.position.lerp(car.position.clone().add(cOff), 0.14);
-        camera.lookAt(car.position.x, 1.2, car.position.z);
-      }
-
-      var activePos = inCar ? car.position : player.position;
-      if (activePos.distanceTo(cp.position) < 4.5) {
-        cash += 250;
-        cashEl.innerText = "$" + String(cash).padStart(8, '0');
-        var spots = [-120, -60, 0, 60];
-        cp.position.set(spots[Math.floor(Math.random() * 4)], 0.4, spots[Math.floor(Math.random() * 4)]);
-      }
+  function loop() {
+    if (!run) return;
+    if (!inCar) {
+      if (keys['a'] || keys['arrowleft']) p.a -= 0.06;
+      if (keys['d'] || keys['arrowright']) p.a += 0.06;
+      if (keys['w'] || keys['arrowup']) { p.x += Math.sin(p.a)*4; p.y -= Math.cos(p.a)*4; }
+      if (keys['s'] || keys['arrowdown']) { p.x -= Math.sin(p.a)*2.5; p.y += Math.cos(p.a)*2.5; }
+      document.getElementById('hint').style.display = Math.hypot(p.x - car.x, p.y - car.y) < 70 ? 'block' : 'none';
+    } else {
+      document.getElementById('hint').style.display = 'none';
+      if (keys['w'] || keys['arrowup']) car.s += 0.35;
+      else if (keys['s'] || keys['arrowdown']) car.s -= 0.4;
+      else car.s *= 0.96;
+      car.s = Math.max(-4, Math.min(14, car.s));
+      if (Math.abs(car.s) > 0.2) car.a += ((keys['d']||keys['arrowright']?1:0) - (keys['a']||keys['arrowleft']?1:0)) * 0.05 * (car.s>0?1:-1);
+      car.x += Math.sin(car.a) * car.s; car.y -= Math.cos(car.a) * car.s;
+      p.x = car.x; p.y = car.y;
     }
-    renderer.render(scene, camera);
+
+    var camX = inCar ? car.x : p.x, camY = inCar ? car.y : p.y;
+    ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(W/2 + (320 - camX), 0, 220, H);
+    ctx.fillStyle = '#0284c7'; ctx.fillRect(W/2 + (540 - camX), 0, 500, H);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(W/2 + (-50 - camX), 0, 100, H);
+    ctx.fillRect(0, H/2 + (-50 - camY), W, 100);
+
+    // Pink Mission Ring
+    var cpx = W/2 + (cp.x - camX), cpy = H/2 + (cp.y - camY);
+    ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cpx, cpy, 32, 0, 6.28); ctx.stroke();
+    if (Math.hypot(camX - cp.x, camY - cp.y) < 45) {
+      cash += 250; document.getElementById('cash').innerText = '$' + String(cash).padStart(8, '0');
+      cp.x = (Math.random() - 0.5) * 400; cp.y = (Math.random() - 0.5) * 400;
+    }
+
+    // Car
+    ctx.save(); ctx.translate(W/2 + (car.x - camX), H/2 + (car.y - camY)); ctx.rotate(car.a);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-18, -34, 36, 68);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-14, -14, 28, 30);
+    ctx.restore();
+
+    // Player
+    if (!inCar) {
+      ctx.save(); ctx.translate(W/2, H/2); ctx.rotate(p.a);
+      ctx.fillStyle = '#06b6d4'; ctx.fillRect(-10, -8, 20, 16);
+      ctx.fillStyle = '#fdba74'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, 6.28); ctx.fill();
+      ctx.restore();
+    }
+
+    for (var i = 0; i < blds.length; i++) {
+      var b = blds[i]; draw3DBox(b.x, b.y, b.w, b.d, b.h, '#0f172a', b.c);
+    }
+
+    requestAnimationFrame(loop);
   }
-  animate();
 </script>
 </body>
 </html>
