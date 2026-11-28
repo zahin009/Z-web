@@ -129,7 +129,7 @@
     }
   }
 
-  function updateEnemy(e) {
+  function up  function updateEnemy(e) {
     e.z -= (spd - 8);
     if (e.z < -260) { e.z = 1650 + Math.random() * 350; var r = Math.floor(Math.random() * 3); e.x = r === 0 ? -1.75 : (r === 1 ? 0 : 1.75); }
     if (e.z > 2000) e.z = -240;
@@ -158,14 +158,59 @@
     }
     for (var i = 0; i < smokes.length; i++) {
       var sm = smokes.shift();
+      if (sm && sm.a > 0.05) { sm.y += 4; sm.s += 1.6; sm.a -= 0.035; ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.s, 0, 6.28); ctx.fillStyle = "rgba(255,255,255," + sm.a + ")"; ctx.fill(); smokes.push(sm); }
+    }
+    ctx.save(); ctx.translate(px, py); ctx.rotate(carAngle);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(0, 26, 68, 16, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#090d16'; ctx.fillRect(-62, 6, 20, 26); ctx.fillRect(42, 6, 20, 26);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(-54, 24); ctx.lineTo(54, 24); ctx.lineTo(48, 10); ctx.lineTo(-48, 10); ctx.fill();
+
+    if (isBoosting || (kU && spd > 8)) {
+      var flm = isBoosting ? (30 + Math.random() * 22) : (12 + Math.random() * 10);
+      ctx.fillStyle = isBoosting ? '#38bdf8' : '#f97316';
+      ctx.beginPath(); ctx.moveTo(-36, 22); ctx.lineTo(-22, 22); ctx.lineTo(-29, 22 + flm); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(22, 22); ctx.lineTo(36, 22); ctx.lineTo(29, 22 + flm); ctx.fill();
+    }
+
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(-60, 14); ctx.lineTo(-52, -14); ctx.lineTo(52, -14); ctx.lineTo(60, 14); ctx.fill();
+    ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.moveTo(-42, -14); ctx.lineTo(-30, -38); ctx.lineTo(30, -38); ctx.lineTo(42, -14); ctx.fill();
+    ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.moveTo(-34, -15); ctx.lineTo(-25, -34); ctx.lineTo(25, -34); ctx.lineTo(34, -15); ctx.fill();
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(-60, -24, 120, 6);
+    ctx.fillStyle = kB ? '#ffffff' : '#ff1e56'; ctx.fillRect(-48, -4, 34, 6); ctx.fillRect(14, -4, 34, 6);
+    ctx.restore();
+  }
+
+  function loop() {
+    if (!play) return;
+    ctx.clearRect(0, 0, W, H);
+    curveTimer++;
+    if (curveTimer > 220) { curveTimer = 0; targetCurve = (Math.random() - 0.5) * 1.4; }
+    curve += (targetCurve - curve) * 0.015;
+    carX -= curve * (spd * 0.0006);
+
+    var maxSpd = (kN && nitro > 1) ? 48 : 35;
+    if (kN && nitro > 1 && spd > 5) { spd += 0.55; nitro -= 0.45; }
+    else if (kU) { spd += 0.3; if (spd > maxSpd) spd -= 0.3; }
+    else if (kB) { spd -= 0.55; if (spd < 0) spd = 0; }
+    else { spd *= 0.985; if (spd < 0.2) spd = 0; }
+
+    var sp = Math.min(1, spd / 8), tf = (kD ? 0.009 : 0.0055) * sp, fr = kD ? 0.94 : 0.85;
+    if (kL) carVx -= tf; if (kR) carVx += tf;
+    carVx *= fr; carX += carVx;
+    if (carX < -2.1) { carX = -2.1; carVx = 0; } if (carX > 2.1) { carX = 2.1; carVx = 0; }
+    carAngle += ((kD ? carVx * 4.0 : carVx * 1.5) - carAngle) * 0.18;
+
+    camTilt += (-carVx * 0.6 - camTilt) * 0.1;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(camTilt); ctx.translate(-W / 2, -H / 2);
+    drawWorld();
+    if (e1.z >= e2.z && e1.z >= e3.z) { updateEnemy(e1); if (e2.z >= e3.z) { updateEnemy(e2); updateEnemy(e3); } else { updateEnemy(e3); updateEnemy(e2); } }
+    else if (e2.z >= e1.z && e2.z >= e3.z) { updateEnemy(e2); if (e1.z >= e3.z) { updateEnemy(e1); updateEnemy(e3); } else { updateEnemy(e3); updateEnemy(e1); } }
+    else { updateEnemy(e3); if (e1.z >= e2.z) { updateEnemy(e1); updateEnemy(e2); } else { updateEnemy(e2); updateEnemy(e1); } }
     drawCar();
     ctx.restore();
 
-    sc += spd * 0.02;
-    scEl.innerText = Math.floor(sc);
-    drEl.innerText = Math.floor(dr);
-    var kmh = Math.floor(spd * 7);
-    kmhEl.innerText = kmh;
+    sc += spd * 0.02; scEl.innerText = Math.floor(sc); drEl.innerText = Math.floor(dr);
+    var kmh = Math.floor(spd * 7); kmhEl.innerText = kmh;
     gearEl.innerText = Math.min(6, Math.floor(kmh / 55) + 1);
     rpmBar.style.width = ((kmh % 55) / 55 * 100) + '%';
     nBar.style.width = nitro + '%';
@@ -174,4 +219,3 @@
 </script>
 </body>
 </html>
-
