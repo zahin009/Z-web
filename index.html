@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Question</title>
     <style>
         body {
@@ -10,19 +10,21 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            height: 100dvh;
             margin: 0;
             background-color: #f0f2f5;
             font-family: Arial, sans-serif;
             overflow: hidden;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         h1 {
-            font-size: 2.5rem;
+            font-size: 2.2rem;
             color: #333;
             margin-bottom: 30px;
             text-align: center;
+            padding: 0 15px;
         }
 
         .btn-container {
@@ -38,6 +40,7 @@
             border-radius: 8px;
             cursor: pointer;
             transition: transform 0.1s;
+            touch-action: manipulation;
         }
 
         #yesBtn {
@@ -45,7 +48,7 @@
             color: white;
         }
 
-        #yesBtn:hover {
+        #yesBtn:active, #yesBtn:hover {
             background-color: #218838;
             transform: scale(1.05);
         }
@@ -71,35 +74,40 @@
         const noBtn = document.getElementById('noBtn');
         const question = document.getElementById('question');
 
-        // Yes বাটনে ক্লিক করলে যা হবে
         yesBtn.addEventListener('click', () => {
             question.innerText = "I knew it! 😂";
             noBtn.style.display = 'none';
             yesBtn.style.display = 'none';
         });
 
-        // No বাটন সরানোর ফাংশন
-        function moveButton() {
-            noBtn.style.position = 'fixed';
-            
-            // স্ক্রিনের ভেতরে র‍্যান্ডম পজিশন বের করা
-            const maxX = window.innerWidth - noBtn.offsetWidth - 20;
-            const maxY = window.innerHeight - noBtn.offsetHeight - 20;
+        function moveButton(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
 
-            const randomX = Math.max(10, Math.floor(Math.random() * maxX));
-            const randomY = Math.max(10, Math.floor(Math.random() * maxY));
+            noBtn.style.position = 'fixed';
+
+            // মোবাইল ও পিসির বর্তমান স্ক্রিন সাইজ অনুযায়ী নিরাপদ জায়গা বের করা
+            const screenWidth = document.documentElement.clientWidth;
+            const screenHeight = document.documentElement.clientHeight;
+
+            const maxX = screenWidth - noBtn.offsetWidth - 20;
+            const maxY = screenHeight - noBtn.offsetHeight - 20;
+
+            const randomX = Math.max(15, Math.floor(Math.random() * maxX));
+            const randomY = Math.max(15, Math.floor(Math.random() * maxY));
 
             noBtn.style.left = randomX + 'px';
             noBtn.style.top = randomY + 'px';
         }
 
-        // ক্লিক করলে বা মাউস নিলে বাটন সরে যাবে
+        // পিসিতে মাউস নিলে বা ক্লিক করলে সরবে
+        noBtn.addEventListener('mouseenter', moveButton);
         noBtn.addEventListener('click', moveButton);
-        noBtn.addEventListener('mouseover', moveButton);
-        noBtn.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            moveButton();
-        });
+
+        // মোবাইলে আঙুল দিয়ে টাচ বা ক্লিক করলেই সাথে সাথে সরবে
+        noBtn.addEventListener('touchstart', moveButton, { passive: false });
     </script>
 
 </body>
