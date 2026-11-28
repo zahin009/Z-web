@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>GTA Vice City 3D TPP</title>
+<title>Vice City 3D: Large Open World</title>
 <style>
   body { margin: 0; overflow: hidden; background: #1e1b4b; font-family: Arial, sans-serif; color: white; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -18,13 +18,14 @@
 <body>
 <div id="hud">
   <div id="cash">$00000500</div>
-  <div id="mode">TPP ON FOOT - VICE BEACH</div>
+  <div id="mode">TPP ON FOOT &bull; PET DOG FOLLOWING</div>
 </div>
-<div id="hint">Press [F] to Enter Sports Car</div>
+<div id="hint">Press [F] to Enter Vehicle</div>
 <div id="ov">
-  <h1>VICE CITY 3D TPP</h1>
+  <h1>VICE CITY 3D WORLD</h1>
   <p><b>W A S D / Arrows</b> : Walk or Drive | <b>F</b> : Enter / Exit Car</p>
-  <button onclick="start()">PLAY 3D TPP</button>
+  <p>Explore <b>Shops, Houses, Beach</b> &amp; walk with your <b>Pet Dog</b>!</p>
+  <button onclick="start()">ENTER CITY</button>
 </div>
 <canvas id="gl"></canvas>
 <script>
@@ -71,21 +72,47 @@
     gl.drawArrays(gl.TRIANGLES, 0, 36);
   }
 
-  var run = false, inCar = false, cash = 500, walkT = 0, keys = {};
-  var p = { x: 0, z: 12, a: 0 }, car = { x: 5, z: 3, a: 0, s: 0 }, cp = { x: 0, z: -25 };
-  var blds = [
-    {x:-20,z:-20,w:14,h:20,d:14,c:[0.95,0.45,0.7]}, {x:20,z:-20,w:14,h:24,d:14,c:[0.2,0.75,0.95]},
-    {x:-20,z:20,w:14,h:16,d:14,c:[0.75,0.5,0.98]}, {x:20,z:20,w:14,h:22,d:14,c:[0.98,0.8,0.1]}
+  var run = false, activeCar = null, cash = 500, walkT = 0, keys = {};
+  var p = { x: 0, z: 14, a: 0 }, dog = { x: -1.5, z: 15, a: 0 }, cp = { x: 0, z: -40 };
+  var cars = [
+    { x: 3.5, z: 4, a: 0, s: 0.25, col: [0.96, 0.96, 0.98], auto: true },
+    { x: -3.5, z: -35, a: Math.PI, s: 0.25, col: [0.95, 0.25, 0.25], auto: true },
+    { x: 45, z: 3.5, a: Math.PI/2, s: 0.25, col: [0.15, 0.75, 0.95], auto: true },
+    { x: -45, z: -3.5, a: -Math.PI/2, s: 0.25, col: [0.98, 0.8, 0.1], auto: true }
+  ];
+  var peds = [
+    { x: 8, z: 12, a: 0, col: [0.95, 0.7, 0.1] }, { x: -8, z: -15, a: Math.PI, col: [0.8, 0.3, 0.9] },
+    { x: 25, z: 8, a: Math.PI/2, col: [0.2, 0.85, 0.4] }, { x: -30, z: -8, a: -Math.PI/2, col: [0.95, 0.4, 0.6] }
+  ];
+
+  // Large City Shops & Houses
+  var structures = [
+    { x: -22, z: -22, w: 16, h: 10, d: 14, col: [0.95, 0.45, 0.7], type: 'shop', sign: [0.1, 0.9, 0.9] },
+    { x: 22, z: -22, w: 16, h: 10, d: 14, col: [0.2, 0.75, 0.95], type: 'shop', sign: [0.98, 0.85, 0.1] },
+    { x: -22, z: 22, w: 14, h: 8, d: 14, col: [0.95, 0.9, 0.8], type: 'house', roof: [0.85, 0.25, 0.2] },
+    { x: 22, z: 22, w: 14, h: 8, d: 14, col: [0.85, 0.92, 0.98], type: 'house', roof: [0.2, 0.45, 0.85] },
+    { x: -65, z: -22, w: 18, h: 12, d: 16, col: [0.75, 0.5, 0.98], type: 'shop', sign: [0.98, 0.2, 0.6] },
+    { x: 65, z: -22, w: 14, h: 8, d: 14, col: [0.98, 0.88, 0.75], type: 'house', roof: [0.15, 0.65, 0.35] },
+    { x: -65, z: 22, w: 14, h: 8, d: 14, col: [0.95, 0.95, 0.95], type: 'house', roof: [0.85, 0.25, 0.2] },
+    { x: 65, z: 22, w: 16, h: 10, d: 14, col: [0.98, 0.65, 0.2], type: 'shop', sign: [0.2, 0.95, 0.4] }
   ];
 
   window.onkeydown = function(e) {
     var k = e.key.toLowerCase(); keys[k] = true;
     if (k === 'f' && run) {
-      if (!inCar && Math.hypot(p.x - car.x, p.z - car.z) < 5.5) {
-        inCar = true; document.getElementById('mode').innerText = 'TPP DRIVING - VICE BEACH';
-      } else if (inCar) {
-        inCar = false; p.x = car.x - 2.6; p.z = car.z;
-        document.getElementById('mode').innerText = 'TPP ON FOOT - VICE BEACH';
+      if (!activeCar) {
+        for (var i = 0; i < cars.length; i++) {
+          if (Math.hypot(p.x - cars[i].x, p.z - cars[i].z) < 6) {
+            activeCar = cars[i]; activeCar.auto = false; activeCar.s = 0;
+            document.getElementById('mode').innerText = 'DRIVING VEHICLE • VICE CITY';
+            break;
+          }
+        }
+      } else {
+        p.x = activeCar.x - 2.6; p.z = activeCar.z;
+        dog.x = p.x - 1.2; dog.z = p.z + 1.2;
+        activeCar = null;
+        document.getElementById('mode').innerText = 'TPP ON FOOT • PET DOG FOLLOWING';
       }
     }
   };
@@ -95,73 +122,128 @@
   function loop() {
     if (!run) return;
     var moving = false;
-    if (!inCar) {
+
+    for (var i = 0; i < cars.length; i++) {
+      var c = cars[i];
+      if (c !== activeCar && c.auto) {
+        c.x -= Math.sin(c.a) * c.s; c.z -= Math.cos(c.a) * c.s;
+        if (c.x > 110) c.x = -110; if (c.x < -110) c.x = 110;
+        if (c.z > 110) c.z = -110; if (c.z < -110) c.z = 110;
+      }
+    }
+
+    for (var j = 0; j < peds.length; j++) {
+      var pd = peds[j];
+      pd.x -= Math.sin(pd.a) * 0.06; pd.z -= Math.cos(pd.a) * 0.06;
+      if (Math.abs(pd.x) > 100 || Math.abs(pd.z) > 100) pd.a += Math.PI;
+    }
+
+    if (!activeCar) {
       if (keys['a'] || keys['arrowleft']) p.a += 0.05;
       if (keys['d'] || keys['arrowright']) p.a -= 0.05;
-      if (keys['w'] || keys['arrowup']) { p.x -= Math.sin(p.a)*0.22; p.z -= Math.cos(p.a)*0.22; moving = true; }
-      if (keys['s'] || keys['arrowdown']) { p.x += Math.sin(p.a)*0.15; p.z += Math.cos(p.a)*0.15; moving = true; }
+      if (keys['w'] || keys['arrowup']) { p.x -= Math.sin(p.a)*0.24; p.z -= Math.cos(p.a)*0.24; moving = true; }
+      if (keys['s'] || keys['arrowdown']) { p.x += Math.sin(p.a)*0.16; p.z += Math.cos(p.a)*0.16; moving = true; }
       if (moving) walkT += 0.25;
-      document.getElementById('hint').style.display = Math.hypot(p.x - car.x, p.z - car.z) < 5.5 ? 'block' : 'none';
+
+      // Pet Dog Follow AI
+      var dx = (p.x - Math.cos(p.a)*1.3) - dog.x, dz = (p.z + Math.sin(p.a)*1.3) - dog.z;
+      var distDog = Math.hypot(dx, dz);
+      if (distDog > 1.8) {
+        dog.x += (dx / distDog) * 0.21; dog.z += (dz / distDog) * 0.21;
+        dog.a = Math.atan2(-dx, -dz);
+      }
+
+      var nearCar = false;
+      for (var k = 0; k < cars.length; k++) if (Math.hypot(p.x - cars[k].x, p.z - cars[k].z) < 6) nearCar = true;
+      document.getElementById('hint').style.display = nearCar ? 'block' : 'none';
     } else {
       document.getElementById('hint').style.display = 'none';
-      if (keys['w'] || keys['arrowup']) car.s += 0.03;
-      else if (keys['s'] || keys['arrowdown']) car.s -= 0.04;
-      else car.s *= 0.96;
-      car.s = Math.max(-0.35, Math.min(1.1, car.s));
-      if (Math.abs(car.s) > 0.02) car.a += ((keys['a']||keys['arrowleft']?1:0) - (keys['d']||keys['arrowright']?1:0)) * 0.045 * (car.s>0?1:-1);
-      car.x -= Math.sin(car.a) * car.s; car.z -= Math.cos(car.a) * car.s;
-      p.x = car.x; p.z = car.z;
+      if (keys['w'] || keys['arrowup']) activeCar.s += 0.032;
+      else if (keys['s'] || keys['arrowdown']) activeCar.s -= 0.04;
+      else activeCar.s *= 0.96;
+      activeCar.s = Math.max(-0.35, Math.min(1.2, activeCar.s));
+      if (Math.abs(activeCar.s) > 0.02) activeCar.a += ((keys['a']||keys['arrowleft']?1:0) - (keys['d']||keys['arrowright']?1:0)) * 0.045 * (activeCar.s>0?1:-1);
+      activeCar.x -= Math.sin(activeCar.a) * activeCar.s; activeCar.z -= Math.cos(activeCar.a) * activeCar.s;
+      p.x = activeCar.x; p.z = activeCar.z;
     }
 
     gl.clearColor(0.95, 0.5, 0.75, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // True TPP Camera behind character/car looking slightly down
-    var tx = inCar ? car.x : p.x, tz = inCar ? car.z : p.z, ta = inCar ? car.a : p.a;
-    var camDist = inCar ? 8.5 : 5.2, camH = inCar ? 3.6 : 2.8, pitch = inCar ? 0.24 : 0.28;
+    var tx = activeCar ? activeCar.x : p.x, tz = activeCar ? activeCar.z : p.z, ta = activeCar ? activeCar.a : p.a;
+    var camDist = activeCar ? 8.5 : 5.5, camH = activeCar ? 3.6 : 2.9, pitch = activeCar ? 0.24 : 0.28;
     var cx = tx + Math.sin(ta) * camDist, cz = tz + Math.cos(ta) * camDist;
     var view = mul(tr(-cx, -camH, -cz), mul(ry(-ta), rx(pitch)));
-    vpMat = mul(view, persp(1.05, W/H, 0.1, 250));
+    vpMat = mul(view, persp(1.05, W/H, 0.1, 300));
 
-    // Ground, Sand Beach, Ocean & Cross Roads
-    drawBox(0, -0.5, 0, 220, 1, 220, 0, [0.1, 0.52, 0.25]);
-    drawBox(50, -0.45, 0, 45, 1, 220, 0, [0.98, 0.88, 0.35]);
-    drawBox(95, -0.4, 0, 65, 1, 220, 0, [0.02, 0.52, 0.82]);
-    drawBox(0, -0.42, 0, 11, 1, 220, 0, [0.16, 0.19, 0.26]);
-    drawBox(0, -0.41, 0, 220, 1, 11, 0, [0.16, 0.19, 0.26]);
+    // Large Ground, Beach, Ocean & Multi-Road Grid
+    drawBox(0, -0.5, 0, 360, 1, 360, 0, [0.1, 0.52, 0.25]);
+    drawBox(110, -0.45, 0, 50, 1, 360, 0, [0.98, 0.88, 0.35]);
+    drawBox(160, -0.4, 0, 80, 1, 360, 0, [0.02, 0.52, 0.82]);
 
-    // Buildings
-    for (var i = 0; i < blds.length; i++) {
-      var b = blds[i]; drawBox(b.x, b.h/2, b.z, b.w, b.h, b.d, 0, b.c);
+    for (var r = -45; r <= 45; r += 45) {
+      drawBox(r, -0.43, 0, 16, 1, 320, 0, [0.55, 0.58, 0.62]);
+      drawBox(r, -0.41, 0, 11, 1, 320, 0, [0.16, 0.19, 0.26]);
+      drawBox(0, -0.42, r, 320, 1, 16, 0, [0.55, 0.58, 0.62]);
+      drawBox(0, -0.40, r, 320, 1, 11, 0, [0.16, 0.19, 0.26]);
+    }
+
+    // Draw Shops, Houses & Palm Trees
+    for (var i = 0; i < structures.length; i++) {
+      var st = structures[i];
+      drawBox(st.x, st.h/2, st.z, st.w, st.h, st.d, 0, st.col);
+      if (st.type === 'shop') {
+        // Glowing Shop Signboard & Glass Front
+        drawBox(st.x, st.h + 1.2, st.z, st.w * 0.8, 1.8, st.d * 0.8, 0, st.sign);
+        drawBox(st.x, 2.2, st.z + st.d/2 + 0.1, st.w * 0.7, 3.2, 0.2, 0, [0.1, 0.15, 0.25]);
+      } else {
+        // House Sloped Roof & Door
+        drawBox(st.x, st.h + 1.5, st.z, st.w * 0.85, 3.0, st.d * 0.85, 0, st.roof);
+        drawBox(st.x, 1.8, st.z + st.d/2 + 0.1, 2.2, 3.5, 0.2, 0, [0.45, 0.22, 0.08]);
+      }
+    }
+
+    // Palm Trees along the beach
+    for (var pt = -120; pt <= 120; pt += 24) {
+      drawBox(88, 3.5, pt, 0.6, 7.0, 0.6, 0, [0.45, 0.25, 0.1]);
+      drawBox(88, 7.2, pt, 4.2, 1.2, 4.2, 0.4, [0.1, 0.68, 0.25]);
     }
 
     // Pink Mission Checkpoint
-    drawBox(cp.x, 1, cp.z, 2.4, 2, 2.4, performance.now()*0.003, [0.95, 0.1, 0.55]);
-    if (Math.hypot(tx - cp.x, tz - cp.z) < 3.5) {
+    drawBox(cp.x, 1, cp.z, 2.5, 2, 2.5, performance.now()*0.003, [0.95, 0.1, 0.55]);
+    if (Math.hypot(tx - cp.x, tz - cp.z) < 3.8) {
       cash += 250; document.getElementById('cash').innerText = '$' + String(cash).padStart(8, '0');
-      cp.x = (Math.random() - 0.5) * 60; cp.z = (Math.random() - 0.5) * 60;
+      var spots = [-90, -45, 0, 45];
+      cp.x = spots[Math.floor(Math.random() * 4)]; cp.z = spots[Math.floor(Math.random() * 4)];
     }
 
-    // 3D Sports Car (White Body + Dark Roof + Red Tail Lights)
-    drawBox(car.x, 0.5, car.z, 2.1, 0.6, 4.4, car.a, [0.96, 0.96, 0.98]);
-    drawBox(car.x, 1.0, car.z, 1.6, 0.5, 2.0, car.a, [0.1, 0.12, 0.18]);
-    drawBox(car.x + Math.sin(car.a)*2.2, 0.6, car.z + Math.cos(car.a)*2.2, 1.8, 0.15, 0.1, car.a, [0.95, 0.1, 0.1]);
+    // Draw Cars
+    for (var i = 0; i < cars.length; i++) {
+      var c = cars[i];
+      drawBox(c.x, 0.5, c.z, 2.1, 0.6, 4.4, c.a, c.col);
+      drawBox(c.x, 1.0, c.z, 1.6, 0.5, 2.0, c.a, [0.1, 0.12, 0.18]);
+    }
 
-    // 3D TPP Character (Back View: Jeans, Blue Hawaiian Shirt, Head, Hair & Animated Legs)
-    if (!inCar) {
+    // Draw Pedestrians
+    for (var j = 0; j < peds.length; j++) {
+      var pd = peds[j];
+      drawBox(pd.x, 0.9, pd.z, 0.65, 1.0, 0.35, pd.a, pd.col);
+      drawBox(pd.x, 1.65, pd.z, 0.4, 0.4, 0.4, pd.a, [0.98, 0.75, 0.55]);
+    }
+
+    // Draw Player Character & Pet Dog (TPP)
+    if (!activeCar) {
       var swing = moving ? Math.sin(walkT) * 0.35 : 0;
       var cosA = Math.cos(p.a), sinA = Math.sin(p.a);
-      // Left & Right Legs
       drawBox(p.x - cosA*0.2, 0.45, p.z + sinA*0.2 + swing*cosA, 0.26, 0.9, 0.3, p.a, [0.12, 0.28, 0.72]);
       drawBox(p.x + cosA*0.2, 0.45, p.z - sinA*0.2 - swing*cosA, 0.26, 0.9, 0.3, p.a, [0.12, 0.28, 0.72]);
-      // Torso (Hawaiian Shirt)
       drawBox(p.x, 1.35, p.z, 0.75, 0.9, 0.4, p.a, [0.05, 0.75, 0.85]);
-      // Left & Right Arms
-      drawBox(p.x - cosA*0.5, 1.35, p.z + sinA*0.5 - swing*cosA, 0.22, 0.8, 0.25, p.a, [0.98, 0.75, 0.55]);
-      drawBox(p.x + cosA*0.5, 1.35, p.z - sinA*0.5 + swing*cosA, 0.22, 0.8, 0.25, p.a, [0.98, 0.75, 0.55]);
-      // Head & Dark Hair
       drawBox(p.x, 2.02, p.z, 0.44, 0.42, 0.44, p.a, [0.98, 0.75, 0.55]);
-      drawBox(p.x, 2.25, p.z, 0.46, 0.16, 0.46, p.a, [0.1, 0.1, 0.12]);
+
+      // Pet Dog (Body, Head & Wagging Tail)
+      drawBox(dog.x, 0.38, dog.z, 0.45, 0.42, 0.85, dog.a, [0.72, 0.45, 0.2]);
+      drawBox(dog.x - Math.sin(dog.a)*0.4, 0.65, dog.z - Math.cos(dog.a)*0.4, 0.36, 0.35, 0.38, dog.a, [0.78, 0.5, 0.24]);
+      drawBox(dog.x + Math.sin(dog.a)*0.45, 0.58, dog.z + Math.cos(dog.a)*0.45, 0.12, 0.3, 0.12, dog.a + Math.sin(performance.now()*0.015)*0.4, [0.55, 0.3, 0.1]);
     }
 
     requestAnimationFrame(loop);
