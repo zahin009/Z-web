@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ড্রিফট কার রেসিং গেম (Drift Car Racing)</title>
+    <title>Drift Car Racing Game</title>
     <style>
         * {
             margin: 0;
@@ -23,7 +23,7 @@
         }
         #hud {
             display: flex;
-            gap: 20px;
+            gap: 25px;
             margin-bottom: 10px;
             background: #1e272e;
             padding: 10px 25px;
@@ -49,29 +49,31 @@
             position: absolute;
             width: 420px;
             height: 600px;
-            background: rgba(18, 22, 25, 0.88);
+            background: rgba(18, 22, 25, 0.9);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             text-align: center;
-            padding: 20px;
+            padding: 25px;
             z-index: 10;
         }
         h1 {
             color: #ff3f34;
-            margin-bottom: 10px;
-            font-size: 28px;
+            margin-bottom: 12px;
+            font-size: 32px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
         p {
-            font-size: 14px;
+            font-size: 15px;
             color: #d2dae2;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             line-height: 1.5;
         }
         button {
             margin-top: 20px;
-            padding: 12px 30px;
+            padding: 12px 32px;
             font-size: 18px;
             font-weight: bold;
             background-color: #05c46b;
@@ -80,6 +82,7 @@
             border-radius: 6px;
             cursor: pointer;
             transition: 0.2s;
+            text-transform: uppercase;
         }
         button:hover {
             background-color: #0be881;
@@ -90,17 +93,17 @@
 <body>
 
     <div id="hud">
-        <div>স্কোর: <span id="score" class="highlight">0</span></div>
-        <div>ড্রিফট বোনাস: <span id="driftScore" class="drift-text">0</span></div>
+        <div>SCORE: <span id="score" class="highlight">0</span></div>
+        <div>DRIFT BONUS: <span id="driftScore" class="drift-text">0</span></div>
     </div>
 
     <div style="position: relative;">
         <div id="overlay">
-            <h1 id="title">ড্রিফট রেসিং</h1>
+            <h1 id="title">Drift Racing</h1>
             <p id="finalScore" style="font-size: 18px; color: #ffdd59; font-weight: bold;"></p>
-            <p><strong>← / → বা A / D:</strong> গাড়ি ডানে-বামে ঘোরান</p>
-            <p><strong>Spacebar (স্পেসবার):</strong> চেপে ধরে ঘুরালে <strong>DRIFT</strong> হবে এবং বোনাস পয়েন্ট পাবেন!</p>
-            <button onclick="startGame()">রেস শুরু করুন</button>
+            <p><strong>← / → or A / D:</strong> Steer Left & Right</p>
+            <p><strong>Hold SPACEBAR:</strong> Activate <strong>DRIFT</strong> to slide & earn bonus points!</p>
+            <button onclick="startGame()">Start Race</button>
         </div>
         <canvas id="gameCanvas" width="420" height="600"></canvas>
     </div>
@@ -120,7 +123,6 @@
         let roadSpeed = 6;
         let roadOffset = 0;
 
-        // প্লেয়ার গাড়ির ফিজিক্স ও তথ্য
         let car = {
             x: canvas.width / 2,
             y: canvas.height - 110,
@@ -136,7 +138,6 @@
         let skidMarks = [];
         let particles = [];
 
-        // কিবোর্ড ইভেন্ট
         window.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = true;
             if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.Right = true;
@@ -167,11 +168,10 @@
         function gameOver() {
             isPlaying = false;
             overlay.style.display = 'flex';
-            titleEl.innerText = "ক্র্যাশ! গেম ওভার";
-            finalScoreEl.innerText = `মোট স্কোর: ${Math.floor(score + driftBonus)} (ড্রিফট বোনাস: ${Math.floor(driftBonus)})`;
+            titleEl.innerText = "Game Over!";
+            finalScoreEl.innerText = `Total Score: ${Math.floor(score + driftBonus)} (Drift Bonus: ${Math.floor(driftBonus)})`;
         }
 
-        // রাস্তার দাগ আঁকা
         function drawRoad() {
             roadOffset += roadSpeed;
             if (roadOffset >= 80) roadOffset = 0;
@@ -183,10 +183,8 @@
             }
         }
 
-        // ড্রিফটের টায়ারের দাগ ও ধোঁয়া তৈরি
         function handleDriftEffects() {
             if (car.isDrifting) {
-                // বাম ও ডান পেছনের চাকার অবস্থান
                 let rearOffset = car.height / 2 - 5;
                 let leftWheelX = car.x - Math.cos(car.angle) * 14 - Math.sin(car.angle) * rearOffset;
                 let leftWheelY = car.y - Math.sin(car.angle) * 14 + Math.cos(car.angle) * rearOffset;
@@ -195,7 +193,6 @@
 
                 skidMarks.push({ x1: leftWheelX, y1: leftWheelY, x2: rightWheelX, y2: rightWheelY, alpha: 0.7 });
 
-                // ধোঁয়ার কণা (Smoke Particles)
                 for (let i = 0; i < 2; i++) {
                     particles.push({
                         x: (Math.random() > 0.5 ? leftWheelX : rightWheelX) + (Math.random() * 8 - 4),
@@ -208,7 +205,6 @@
                 }
             }
 
-            // টায়ারের দাগ আপডেট ও আঁকা
             for (let i = skidMarks.length - 1; i >= 0; i--) {
                 let mark = skidMarks[i];
                 mark.y1 += roadSpeed;
@@ -224,7 +220,6 @@
                 }
             }
 
-            // ধোঁয়া আপডেট ও আঁকা
             for (let i = particles.length - 1; i >= 0; i--) {
                 let p = particles[i];
                 p.x += p.vx;
@@ -243,10 +238,9 @@
             }
         }
 
-        // প্লেয়ারের গাড়ি আপডেট ও আঁকা
         function updateAndDrawCar() {
             let turnForce = keys.Drift ? 0.75 : 0.55;
-            let friction = keys.Drift ? 0.94 : 0.85; // ড্রিফট করলে গাড়ি বেশি পিছলে যাবে (Slip)
+            let friction = keys.Drift ? 0.94 : 0.85;
 
             if (keys.Left) car.vx -= turnForce;
             if (keys.Right) car.vx += turnForce;
@@ -254,15 +248,12 @@
             car.vx *= friction;
             car.x += car.vx;
 
-            // দেয়ালের সাথে আটকে রাখা
             if (car.x < 25) { car.x = 25; car.vx = 0; }
             if (car.x > canvas.width - 25) { car.x = canvas.width - 25; car.vx = 0; }
 
-            // ড্রিফট অ্যাঙ্গেল হিসাব করা
             let targetAngle = keys.Drift ? car.vx * 0.085 : car.vx * 0.035;
             car.angle += (targetAngle - car.angle) * 0.2;
 
-            // ড্রিফট হচ্ছে কিনা তা চেক করা
             car.isDrifting = keys.Drift && Math.abs(car.vx) > 2.2;
             if (car.isDrifting) {
                 driftBonus += 0.5;
@@ -270,19 +261,30 @@
 
             handleDriftEffects();
 
-            // গাড়ি আঁকা (Rotation সহ)
             ctx.save();
             ctx.translate(car.x, car.y);
             ctx.rotate(car.angle);
 
-            // গাড়ির বডি
             ctx.fillStyle = '#ff3f34';
             ctx.beginPath();
             ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 8);
             ctx.fill();
 
-            // সামনের কাঁচ (Windshield)
             ctx.fillStyle = '#1e272e';
             ctx.fillRect(-car.width / 2 + 4, -car.height / 2 + 12, car.width - 8, 16);
 
-            // পেছনের কাঁচ ও স্পয়লার
+            ctx.fillRect(-car.width / 2 + 5, car.height / 2 - 18, car.width - 10, 10);
+            ctx.fillStyle = '#111';
+            ctx.fillRect(-car.width / 2 - 2, car.height / 2 - 4, car.width + 4, 5);
+
+            ctx.fillStyle = '#ffdd59';
+            ctx.fillRect(-car.width / 2 + 4, -car.height / 2, 7, 4);
+            ctx.fillRect(car.width / 2 - 11, -car.height / 2, 7, 4);
+
+            ctx.restore();
+        }
+
+        function handleEnemies() {
+            if (Math.random() < 0.025) {
+                let lanes =;
+                let laneX = lanes[Math.floor(Math.random() * lanes.length)];
