@@ -47,6 +47,8 @@
         }
         #overlay {
             position: absolute;
+            top: 0;
+            left: 0;
             width: 420px;
             height: 600px;
             background: rgba(18, 22, 25, 0.9);
@@ -97,13 +99,13 @@
         <div>DRIFT BONUS: <span id="driftScore" class="drift-text">0</span></div>
     </div>
 
-    <div style="position: relative;">
+    <div style="position: relative; width: 420px; height: 600px;">
         <div id="overlay">
             <h1 id="title">Drift Racing</h1>
             <p id="finalScore" style="font-size: 18px; color: #ffdd59; font-weight: bold;"></p>
             <p><strong>← / → or A / D:</strong> Steer Left & Right</p>
             <p><strong>Hold SPACEBAR:</strong> Activate <strong>DRIFT</strong> to slide & earn bonus points!</p>
-            <button onclick="startGame()">Start Race</button>
+            <button id="startBtn">Start Race</button>
         </div>
         <canvas id="gameCanvas" width="420" height="600"></canvas>
     </div>
@@ -116,6 +118,7 @@
         const finalScoreEl = document.getElementById('finalScore');
         const scoreEl = document.getElementById('score');
         const driftScoreEl = document.getElementById('driftScore');
+        const startBtn = document.getElementById('startBtn');
 
         let isPlaying = false;
         let score = 0;
@@ -124,8 +127,8 @@
         let roadOffset = 0;
 
         let car = {
-            x: canvas.width / 2,
-            y: canvas.height - 110,
+            x: 210,
+            y: 490,
             width: 36,
             height: 66,
             vx: 0,
@@ -137,6 +140,8 @@
         let enemies = [];
         let skidMarks = [];
         let particles = [];
+
+        startBtn.addEventListener('click', startGame);
 
         window.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = true;
@@ -156,7 +161,7 @@
             score = 0;
             driftBonus = 0;
             roadSpeed = 6;
-            car.x = canvas.width / 2;
+            car.x = 210;
             car.vx = 0;
             car.angle = 0;
             enemies = [];
@@ -169,7 +174,7 @@
             isPlaying = false;
             overlay.style.display = 'flex';
             titleEl.innerText = "Game Over!";
-            finalScoreEl.innerText = `Total Score: ${Math.floor(score + driftBonus)} (Drift Bonus: ${Math.floor(driftBonus)})`;
+            finalScoreEl.innerText = "Total Score: " + Math.floor(score + driftBonus) + " (Drift Bonus: " + Math.floor(driftBonus) + ")";
         }
 
         function drawRoad() {
@@ -177,9 +182,9 @@
             if (roadOffset >= 80) roadOffset = 0;
 
             ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-            for (let y = -80 + roadOffset; y < canvas.height; y += 80) {
-                ctx.fillRect(canvas.width / 3 - 3, y, 6, 40);
-                ctx.fillRect((canvas.width / 3) * 2 - 3, y, 6, 40);
+            for (let y = -80 + roadOffset; y < 600; y += 80) {
+                ctx.fillRect(137, y, 6, 40);
+                ctx.fillRect(277, y, 6, 40);
             }
         }
 
@@ -211,11 +216,11 @@
                 mark.y2 += roadSpeed;
                 mark.alpha -= 0.008;
 
-                ctx.fillStyle = `rgba(15, 15, 15, ${mark.alpha})`;
+                ctx.fillStyle = "rgba(15, 15, 15, " + mark.alpha + ")";
                 ctx.fillRect(mark.x1 - 3, mark.y1, 6, 8);
                 ctx.fillRect(mark.x2 - 3, mark.y2, 6, 8);
 
-                if (mark.y1 > canvas.height || mark.alpha <= 0) {
+                if (mark.y1 > 600 || mark.alpha <= 0) {
                     skidMarks.splice(i, 1);
                 }
             }
@@ -229,7 +234,7 @@
 
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fillStyle = `rgba(220, 220, 220, ${p.alpha})`;
+                ctx.fillStyle = "rgba(220, 220, 220, " + p.alpha + ")";
                 ctx.fill();
 
                 if (p.alpha <= 0) {
@@ -249,7 +254,7 @@
             car.x += car.vx;
 
             if (car.x < 25) { car.x = 25; car.vx = 0; }
-            if (car.x > canvas.width - 25) { car.x = canvas.width - 25; car.vx = 0; }
+            if (car.x > 395) { car.x = 395; car.vx = 0; }
 
             let targetAngle = keys.Drift ? car.vx * 0.085 : car.vx * 0.035;
             car.angle += (targetAngle - car.angle) * 0.2;
@@ -265,18 +270,20 @@
             ctx.translate(car.x, car.y);
             ctx.rotate(car.angle);
 
+            // Car Body
             ctx.fillStyle = '#ff3f34';
-            ctx.beginPath();
-            ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 8);
-            ctx.fill();
+            ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
 
+            // Windshield
             ctx.fillStyle = '#1e272e';
             ctx.fillRect(-car.width / 2 + 4, -car.height / 2 + 12, car.width - 8, 16);
 
+            // Rear Window & Spoiler
             ctx.fillRect(-car.width / 2 + 5, car.height / 2 - 18, car.width - 10, 10);
             ctx.fillStyle = '#111';
             ctx.fillRect(-car.width / 2 - 2, car.height / 2 - 4, car.width + 4, 5);
 
+            // Headlights
             ctx.fillStyle = '#ffdd59';
             ctx.fillRect(-car.width / 2 + 4, -car.height / 2, 7, 4);
             ctx.fillRect(car.width / 2 - 11, -car.height / 2, 7, 4);
@@ -286,5 +293,3 @@
 
         function handleEnemies() {
             if (Math.random() < 0.025) {
-                let lanes = new Array(70, 210, 350);
-                let laneX = lanes[Math.floor(Math.random() * lanes.length)];
