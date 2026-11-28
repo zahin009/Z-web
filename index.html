@@ -166,26 +166,74 @@
     }
   }
 
-  function drawTrafficCar(e) {
-    var p = project(e.x, 0, e.z);
-    var s = p.s * 145;
-    if (s < 4) return;
-    ctx.save(); ctx.translate(p.x, p.y);
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.62, s * 0.14, 0, 0, 6.28); ctx.fill();
-    ctx.fillStyle = '#090d16'; ctx.fillRect(-s * 0.56, -s * 0.18, s * 0.18, s * 0.2); ctx.fillRect(s * 0.38, -s * 0.18, s * 0.18, s * 0.2);
-    ctx.fillStyle = e.c; ctx.beginPath();
-    ctx.moveTo(-s * 0.55, -s * 0.08); ctx.lineTo(-s * 0.48, -s * 0.36); ctx.lineTo(s * 0.48, -s * 0.36); ctx.lineTo(s * 0.55, -s * 0.08); ctx.fill();
-    ctx.fillStyle = '#0f172a'; ctx.beginPath();
-    ctx.moveTo(-s * 0.38, -s * 0.36); ctx.lineTo(-s * 0.28, -s * 0.58); ctx.lineTo(s * 0.28, -s * 0.58); ctx.lineTo(s * 0.38, -s * 0.36); ctx.fill();
-    ctx.fillStyle = '#ef4444'; ctx.fillRect(-s * 0.45, -s * 0.26, s * 0.24, s * 0.07); ctx.fillRect(s * 0.21, -s * 0.26, s * 0.24, s * 0.07);
-    ctx.restore();
+  function project(x, y, z) {
+    var fov = 320, safeZ = Math.max(-295, z), scale = fov / (fov + safeZ);
+    var bend = curve * Math.pow(Math.max(0, z) / 900, 2) * 350;
+    return { x: W / 2 + (x * 165 - carX * 95) * scale + bend, y: H * 0.40 + (120 - y) * scale, s: scale };
+  }
+
+  function drawWorld() {
+    var hz = H * 0.40;
+    var sky = ctx.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, '#0369a1'); sky.addColorStop(0.6, '#38bdf8'); sky.addColorStop(1, '#fdba74');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz);
+
+    var sunX = W * 0.76 - carX * 25 - curve * 40, sunY = hz * 0.32;
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(sunX, sunY, 36, 0, 6.28); ctx.fill();
+
+    ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.moveTo(0, hz);
+    for (var m = 0; m <= W + 200; m += 160) ctx.lineTo(m - (carX * 30) % 160, hz - 45 - Math.sin(m * 0.01 + carX) * 25);
+    ctx.lineTo(W, hz); ctx.fill();
+
+    for (var b = -3; b < 18; b++) {
+      var bx = b * 110 - carX * 55 - curve * 80, bh = 45 + ((b * 47) % 75);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, hz - bh, 85, bh);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.35)'; ctx.fillRect(bx + 12, hz - bh + 12, 60, 5);
+    }
+
+    ctx.fillStyle = '#15803d'; ctx.fillRect(0, hz, W, H - hz);
+    var bL1 = project(-2.85, 0, -295), bR1 = project(2.85, 0, -295), bL2 = project(-2.85, 0, 1800), bR2 = project(2.85, 0, 1800);
+    ctx.fillStyle = '#1e293b'; ctx.beginPath();
+    ctx.moveTo(bL1.x, H + 50); ctx.lineTo(bR1.x, H + 50); ctx.lineTo(bR2.x, bR2.y); ctx.lineTo(bL2.x, bL2.y); ctx.fill();
+
+    roadZ -= spd; if (roadZ < -200) roadZ += 200;
+    for (var z = 1800; z >= -295; z -= 100) {
+      var zN = z + 105;
+      var l1 = project(-2.85, 0, z), r1 = project(2.85, 0, z), l2 = project(-2.85, 0, zN), r2 = project(2.85, 0, zN);
+      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#1e293b' : '#263346';
+      ctx.beginPath(); ctx.moveTo(l1.x, l1.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(l2.x, l2.y); ctx.fill();
+
+      var cL1 = project(-3.05, 0, z), cL2 = project(-2.85, 0, z), cL3 = project(-2.85, 0, zN), cL4 = project(-3.05, 0, zN);
+      ctx.fillStyle = (Math.floor((z - roadZ) / 100) % 2 === 0) ? '#f97316' : '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(cL1.x, cL1.y); ctx.lineTo(cL2.x, cL2.y); ctx.lineTo(cL3.x, cL3.y); ctx.lineTo(cL4.x, cL4.y); ctx.fill();
+
+      var cR1 = project(2.85, 0, z), cR2 = project(3.05, 0, z), cR3 = project(3.05, 0, zN), cR4 = project(2.85, 0, zN);
+      ctx.beginPath(); ctx.moveTo(cR1.x, cR1.y); ctx.lineTo(cR2.x, cR2.y); ctx.lineTo(cR3.x, cR3.y); ctx.lineTo(cR4.x, cR4.y); ctx.fill();
+
+      if (Math.floor((z - roadZ) / 100) % 2 === 0) {
+        var m1 = project(-0.95, 0, z), m2 = project(-0.95, 0, z + 60), m3 = project(0.95, 0, z), m4 = project(0.95, 0, z + 60);
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = Math.max(1, 5 * m1.s);
+        ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(m3.x, m3.y); ctx.lineTo(m4.x, m4.y); ctx.stroke();
+      }
+    }
   }
 
   function updateEnemy(e) {
     e.z -= (spd - 8);
     if (e.z < -260) { e.z = 1650 + Math.random() * 350; var r = Math.floor(Math.random() * 3); e.x = r === 0 ? -1.75 : (r === 1 ? 0 : 1.75); }
     if (e.z > 2000) e.z = -240;
-    if (e.z > -250 && e.z < 1800) drawTrafficCar(e);
+    if (e.z > -250 && e.z < 1800) {
+      var p = project(e.x, 0, e.z), s = p.s * 145;
+      if (s >= 4) {
+        ctx.save(); ctx.translate(p.x, p.y);
+        ctx.fillStyle = '#090d16'; ctx.fillRect(-s*0.56, -s*0.18, s*0.18, s*0.2); ctx.fillRect(s*0.38, -s*0.18, s*0.18, s*0.2);
+        ctx.fillStyle = e.c; ctx.beginPath(); ctx.moveTo(-s*0.55, -s*0.08); ctx.lineTo(-s*0.48, -s*0.36); ctx.lineTo(s*0.48, -s*0.36); ctx.lineTo(s*0.55, -s*0.08); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(-s*0.38, -s*0.36); ctx.lineTo(-s*0.28, -s*0.58); ctx.lineTo(s*0.28, -s*0.58); ctx.lineTo(s*0.38, -s*0.36); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(-s*0.45, -s*0.26, s*0.24, s*0.07); ctx.fillRect(s*0.21, -s*0.26, s*0.24, s*0.07);
+        ctx.restore();
+      }
+    }
     if (e.z < -120 && e.z > -220 && Math.abs(carX - e.x) < 0.9) {
       play = false; ov.style.display = 'flex'; ti.innerHTML = "SUPRA <span>WRECKED</span>";
       fs.innerText = "REP: " + Math.floor(sc) + "  |  2JZ DRIFT: " + Math.floor(dr);
@@ -193,9 +241,7 @@
   }
 
   function drawSupraMK4() {
-    var px = W / 2 + carX * 95, py = H * 0.83;
-    var isBoosting = kN && nitro > 1 && spd > 5;
-
+    var px = W / 2 + carX * 95, py = H * 0.83, isBoosting = kN && nitro > 1 && spd > 5;
     if (kD && spd > 6 && Math.abs(carVx) > 0.025) {
       dr += 0.85; nitro = Math.min(100, nitro + 0.25);
       marks.push({ x1: px - 44, x2: px + 44, y: py + 24, a: 0.55 });
@@ -203,103 +249,50 @@
     }
     for (var m = 0; m < marks.length; m++) {
       var mk = marks.shift();
-      if (mk && mk.a > 0.05) {
-        mk.y += spd * 0.8; mk.a -= 0.02;
-        ctx.fillStyle = "rgba(10, 15, 25, " + mk.a + ")";
-        ctx.fillRect(mk.x1 - 5, mk.y, 10, 14); ctx.fillRect(mk.x2 - 5, mk.y, 10, 14);
-        marks.push(mk);
-      }
+      if (mk && mk.a > 0.05) { mk.y += spd * 0.8; mk.a -= 0.02; ctx.fillStyle = "rgba(10,15,25," + mk.a + ")"; ctx.fillRect(mk.x1 - 5, mk.y, 10, 14); ctx.fillRect(mk.x2 - 5, mk.y, 10, 14); marks.push(mk); }
     }
     for (var i = 0; i < smokes.length; i++) {
       var sm = smokes.shift();
-      if (sm && sm.a > 0.05) {
-        sm.y += 4; sm.s += 1.6; sm.a -= 0.035;
-        ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.s, 0, 6.28); ctx.fillStyle = "rgba(255,255,255," + sm.a + ")"; ctx.fill();
-        smokes.push(sm);
-      }
+      if (sm && sm.a > 0.05) { sm.y += 4; sm.s += 1.6; sm.a -= 0.035; ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.s, 0, 6.28); ctx.fillStyle = "rgba(255,255,255," + sm.a + ")"; ctx.fill(); smokes.push(sm); }
     }
 
-    // Color Palette for Supra MK4
-    var cTop = '#ffffff', cMid = '#e2e8f0', cDark = '#94a3b8';
-    if (supraCol === 'black') { cTop = '#334155'; cMid = '#0f172a'; cDark = '#020617'; }
-    if (supraCol === 'orange') { cTop = '#fb923c'; cMid = '#f97316'; cDark = '#c2410c'; }
+    var cTop = '#ffffff', cMid = '#e2e8f0';
+    if (supraCol === 'black') { cTop = '#334155'; cMid = '#0f172a'; }
+    if (supraCol === 'orange') { cTop = '#fb923c'; cMid = '#f97316'; }
 
     ctx.save(); ctx.translate(px, py); ctx.rotate(carAngle);
-
-    // Ground Contact Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(0, 26, 68, 16, 0, 0, 6.28); ctx.fill();
-
-    // Wide Cambered Rear Tires
     ctx.fillStyle = '#090d16'; ctx.fillRect(-62, 6, 20, 26); ctx.fillRect(42, 6, 20, 26);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(-54, 24); ctx.lineTo(54, 24); ctx.lineTo(48, 10); ctx.lineTo(-48, 10); ctx.fill();
 
-    // Lower Carbon Rear Diffuser
-    ctx.fillStyle = '#0f172a'; ctx.beginPath();
-    ctx.moveTo(-54, 24); ctx.lineTo(54, 24); ctx.lineTo(48, 10); ctx.lineTo(-48, 10); ctx.fill();
-
-    // Iconic Single Large Titanium Exhaust (Right Side) + 2JZ Flame
     ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(30, 21, 7, 0, 6.28); ctx.fill();
-    ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(30, 21, 5, 0, 6.28); ctx.fill();
     if (isBoosting || (kU && spd > 8)) {
       var flm = isBoosting ? (32 + Math.random() * 24) : (14 + Math.random() * 10);
       ctx.fillStyle = isBoosting ? '#38bdf8' : '#f97316';
       ctx.beginPath(); ctx.moveTo(24, 22); ctx.lineTo(36, 22); ctx.lineTo(30, 22 + flm); ctx.fill();
     }
 
-    // Curvy Widebody Supra MK4 Rear Bumper & Fenders
-    var bodyGrad = ctx.createLinearGradient(0, -20, 0, 18);
-    bodyGrad.addColorStop(0, cTop); bodyGrad.addColorStop(0.6, cMid); bodyGrad.addColorStop(1, cDark);
-    ctx.fillStyle = bodyGrad; ctx.beginPath();
-    ctx.moveTo(-62, 14);
-    ctx.quadraticCurveTo(-60, -14, -46, -15);
-    ctx.lineTo(46, -15);
-    ctx.quadraticCurveTo(60, -14, 62, 14);
-    ctx.closePath(); ctx.fill();
-
-    // Rounded Supra Cabin & Fastback Rear Glass
+    ctx.fillStyle = cTop; ctx.beginPath();
+    ctx.moveTo(-62, 14); ctx.quadraticCurveTo(-60, -14, -46, -15); ctx.lineTo(46, -15); ctx.quadraticCurveTo(60, -14, 62, 14); ctx.fill();
     ctx.fillStyle = cMid; ctx.beginPath();
-    ctx.moveTo(-42, -14);
-    ctx.quadraticCurveTo(-36, -38, -22, -39);
-    ctx.lineTo(22, -39);
-    ctx.quadraticCurveTo(36, -38, 42, -14);
-    ctx.fill();
+    ctx.moveTo(-42, -14); ctx.quadraticCurveTo(-36, -38, -22, -39); ctx.lineTo(22, -39); ctx.quadraticCurveTo(36, -38, 42, -14); ctx.fill();
+    ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.moveTo(-34, -15); ctx.lineTo(-24, -35); ctx.lineTo(24, -35); ctx.lineTo(34, -15); ctx.fill();
 
-    ctx.fillStyle = '#090d16'; ctx.beginPath();
-    ctx.moveTo(-34, -15); ctx.lineTo(-24, -35); ctx.lineTo(24, -35); ctx.lineTo(34, -15); ctx.fill();
-
-    // Signature Supra MK4 Curved High Arch Wing Spoiler
+    // Supra MK4 High Arch Spoiler
     ctx.strokeStyle = cMid; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-54, -10);
-    ctx.quadraticCurveTo(-56, -32, -36, -32);
-    ctx.lineTo(36, -32);
-    ctx.quadraticCurveTo(56, -32, 54, -10);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-54, -10); ctx.quadraticCurveTo(-56, -32, -36, -32); ctx.lineTo(36, -32); ctx.quadraticCurveTo(56, -32, 54, -10); ctx.stroke();
 
-    // Black Tail Light Housing Bar
-    ctx.fillStyle = '#090d16';
-    ctx.fillRect(-50, -6, 36, 10);
-    ctx.fillRect(14, -6, 36, 10);
-
-    // Signature Supra MK4 Quad Circular Tail Lights (4 Glowing Red Rings)
-    var lightCol = kB ? '#ffffff' : '#ff1e1e';
-    ctx.shadowColor = lightCol; ctx.shadowBlur = kB ? 20 : 10;
-    ctx.fillStyle = lightCol;
+    // Quad Circular Tail Lights
+    ctx.fillStyle = '#090d16'; ctx.fillRect(-50, -6, 36, 10); ctx.fillRect(14, -6, 36, 10);
+    ctx.fillStyle = kB ? '#ffffff' : '#ff1e1e';
     var rings = [-42, -24, 24, 42];
-    for (var r = 0; r < 4; r++) {
-      ctx.beginPath(); ctx.arc(rings[r], -1, 4.2, 0, 6.28); ctx.fill();
-    }
-    ctx.shadowBlur = 0;
-
-    // Toyota Supra Center Emblem
-    ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.ellipse(0, -2, 4, 2.5, 0, 0, 6.28); ctx.fill();
-
+    for (var r = 0; r < 4; r++) { ctx.beginPath(); ctx.arc(rings[r], -1, 4.2, 0, 6.28); ctx.fill(); }
     ctx.restore();
   }
 
   function loop() {
     if (!play) return;
     ctx.clearRect(0, 0, W, H);
-
     curveTimer++;
     if (curveTimer > 220) { curveTimer = 0; targetCurve = (Math.random() - 0.5) * 1.4; }
     curve += (targetCurve - curve) * 0.015;
@@ -308,3 +301,31 @@
     var maxSpd = (kN && nitro > 1) ? 48 : 35;
     if (kN && nitro > 1 && spd > 5) { spd += 0.55; nitro -= 0.45; }
     else if (kU) { spd += 0.3; if (spd > maxSpd) spd -= 0.3; }
+    else if (kB) { spd -= 0.55; if (spd < 0) spd = 0; }
+    else { spd *= 0.985; if (spd < 0.2) spd = 0; }
+
+    var sp = Math.min(1, spd / 8), tf = (kD ? 0.009 : 0.0055) * sp, fr = kD ? 0.94 : 0.85;
+    if (kL) carVx -= tf; if (kR) carVx += tf;
+    carVx *= fr; carX += carVx;
+    if (carX < -2.1) { carX = -2.1; carVx = 0; } if (carX > 2.1) { carX = 2.1; carVx = 0; }
+    carAngle += ((kD ? carVx * 4.0 : carVx * 1.5) - carAngle) * 0.18;
+
+    camTilt += (-carVx * 0.6 - camTilt) * 0.1;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(camTilt); ctx.translate(-W / 2, -H / 2);
+    drawWorld();
+    if (e1.z >= e2.z && e1.z >= e3.z) { updateEnemy(e1); if (e2.z >= e3.z) { updateEnemy(e2); updateEnemy(e3); } else { updateEnemy(e3); updateEnemy(e2); } }
+    else if (e2.z >= e1.z && e2.z >= e3.z) { updateEnemy(e2); if (e1.z >= e3.z) { updateEnemy(e1); updateEnemy(e3); } else { updateEnemy(e3); updateEnemy(e1); } }
+    else { updateEnemy(e3); if (e1.z >= e2.z) { updateEnemy(e1); updateEnemy(e2); } else { updateEnemy(e2); updateEnemy(e1); } }
+    drawSupraMK4();
+    ctx.restore();
+
+    sc += spd * 0.02; scEl.innerText = Math.floor(sc); drEl.innerText = Math.floor(dr);
+    var kmh = Math.floor(spd * 7); kmhEl.innerText = kmh;
+    gearEl.innerText = Math.min(6, Math.floor(kmh / 55) + 1);
+    rpmBar.style.width = ((kmh % 55) / 55 * 100) + '%';
+    nBar.style.width = nitro + '%';
+    requestAnimationFrame(loop);
+  }
+</script>
+</body>
+</html>
