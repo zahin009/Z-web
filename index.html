@@ -3,280 +3,233 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Vice City Rush</title>
+    <title>3D Vice City</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-        body {
-            background: #120428;
-            color: #fff;
-            font-family: Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            overflow: hidden;
-        }
-        #header {
-            width: 340px;
-            display: flex;
-            justify-content: space-between;
-            padding: 10px;
-            background: #2a0845;
-            border: 2px solid #ff007f;
-            border-bottom: none;
-            border-radius: 10px 10px 0 0;
-            font-weight: bold;
-            font-size: 18px;
-        }
-        canvas {
-            background: #2b2b2b;
-            border: 2px solid #ff007f;
-            display: block;
-        }
-        #controls {
-            width: 340px;
-            display: flex;
-            justify-content: space-between;
-            margin-top: 12px;
-            gap: 10px;
-        }
-        .btn {
-            flex: 1;
-            padding: 15px 0;
-            font-size: 18px;
-            font-weight: bold;
-            background: #ff007f;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .fire-btn { background: #ff3300; }
-        #gameOverScreen {
-            position: absolute;
-            background: rgba(18, 4, 40, 0.95);
-            width: 300px;
-            padding: 25px;
-            text-align: center;
-            border: 2px solid #00f3ff;
-            border-radius: 12px;
-            display: none;
-        }
-        #gameOverScreen h2 { color: #ff007f; margin-bottom: 10px; font-size: 28px; }
-        #gameOverScreen p { font-size: 18px; margin-bottom: 20px; }
-        #restartBtn {
-            padding: 12px 25px;
-            font-size: 18px;
-            background: #00f3ff;
-            color: #000;
-            font-weight: bold;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
+        body { margin: 0; overflow: hidden; background: #120428; font-family: Arial, sans-serif; user-select: none; }
+        #hud { position: absolute; top: 15px; left: 20px; right: 20px; display: flex; justify-content: space-between; color: #00f3ff; font-size: 22px; font-weight: bold; z-index: 10; }
+        #controls { position: absolute; bottom: 20px; width: 100%; display: flex; justify-content: center; gap: 15px; z-index: 10; }
+        .btn { padding: 16px 26px; font-size: 18px; font-weight: bold; background: #ff007f; color: white; border: 2px solid #00f3ff; border-radius: 10px; cursor: pointer; }
+        .btn:active { background: #00f3ff; color: black; }
+        #overBox { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); background: #1a0633; border: 3px solid #ff007f; padding: 25px; text-align: center; color: white; border-radius: 12px; display: none; z-index: 20; }
+        #overBox button { margin-top: 15px; padding: 10px 20px; font-size: 18px; background: #00f3ff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
     </style>
+    <script src="https://cloudflare.com"></script>
 </head>
 <body>
 
-    <div id="header">
-        <span>VICE RUSH</span>
-        <span>SCORE: <span id="scoreVal">0</span></span>
+    <div id="hud">
+        <span>VICE CITY 3D</span>
+        <span>SCORE: <span id="scoreText">0</span></span>
     </div>
-
-    <canvas id="gameCanvas" width="340" height="460"></canvas>
 
     <div id="controls">
-        <button class="btn" id="leftBtn">LEFT</button>
-        <button class="btn fire-btn" id="fireBtn">FIRE</button>
-        <button class="btn" id="rightBtn">RIGHT</button>
+        <button class="btn" id="btnLeft">LEFT</button>
+        <button class="btn" id="btnFire">FIRE</button>
+        <button class="btn" id="btnRight">RIGHT</button>
     </div>
 
-    <div id="gameOverScreen">
-        <h2>WASTED!</h2>
-        <p>Your Score: <span id="finalScore">0</span></p>
-        <button id="restartBtn" onclick="resetGame()">PLAY AGAIN</button>
+    <div id="overBox">
+        <h2 style="color:#ff007f; margin:0 0 10px 0;">WASTED!</h2>
+        <p>Score: <span id="finalScore">0</span></p>
+        <button onclick="resetGame()">PLAY AGAIN</button>
     </div>
 
     <script>
-        const canvas = document.getElementById("gameCanvas");
-        const ctx = canvas.getContext("2d");
-        const scoreEl = document.getElementById("scoreVal");
-        const gameOverScreen = document.getElementById("gameOverScreen");
-        const finalScoreEl = document.getElementById("finalScore");
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x120428);
+        scene.fog = new THREE.Fog(0x120428, 15, 85);
 
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 10);
+        camera.lookAt(0, 0, -10);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const dirLight = new THREE.DirectionalLight(0xff007f, 1);
+        dirLight.position.set(5, 15, 10);
+        scene.add(dirLight);
+
+        // রাস্তা
+        const road = new THREE.Mesh(
+            new THREE.PlaneGeometry(14, 200),
+            new THREE.MeshLambertMaterial({ color: 0x222222 })
+        );
+        road.rotation.x = -Math.PI / 2;
+        road.position.z = -80;
+        scene.add(road);
+
+        // রাস্তার নিয়ন বর্ডার
+        const borderMat = new THREE.MeshBasicMaterial({ color: 0xff007f });
+        const bLeft = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 200), borderMat);
+        bLeft.position.set(-7, 0.15, -80);
+        scene.add(bLeft);
+
+        const bRight = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 200), borderMat);
+        bRight.position.set(7, 0.15, -80);
+        scene.add(bRight);
+
+        // গাড়ি তৈরির ফাংশন
+        function makeCar(color) {
+            const group = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 3.4), new THREE.MeshLambertMaterial({ color: color }));
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 1.8), new THREE.MeshLambertMaterial({ color: 0x111111 }));
+            cabin.position.set(0, 0.6, -0.2);
+            group.add(body);
+            group.add(cabin);
+            return group;
+        }
+
+        const player = makeCar(0x00f3ff);
+        player.position.set(0, 0.4, 2);
+        scene.add(player);
+
+        // বিল্ডিং তৈরি
+        const buildings = new Array();
+        for (let z = 0; z > -140; z -= 16) {
+            const h1 = 10 + Math.random() * 12;
+            const b1 = new THREE.Mesh(new THREE.BoxGeometry(6, h1, 8), new THREE.MeshLambertMaterial({ color: 0xff007f }));
+            b1.position.set(-13, h1 / 2, z);
+            scene.add(b1);
+            buildings.push(b1);
+
+            const h2 = 10 + Math.random() * 12;
+            const b2 = new THREE.Mesh(new THREE.BoxGeometry(6, h2, 8), new THREE.MeshLambertMaterial({ color: 0x7928ca }));
+            b2.position.set(13, h2 / 2, z);
+            scene.add(b2);
+            buildings.push(b2);
+        }
+
+        let enemies = new Array();
+        let bullets = new Array();
         let score = 0;
-        let gameOver = false;
-        let roadOffset = 0;
-        let gameSpeed = 5;
+        let speed = 0.55;
+        let over = false;
+        let goLeft = false;
+        let goRight = false;
+        let timer = 0;
 
-        const player = {
-            x: 150,
-            y: 370,
-            width: 40,
-            height: 65,
-            speed: 7,
-            moveLeft: false,
-            moveRight: false
-        };
-
-        let enemies = [];
-        let bullets = [];
-        let frameCount = 0;
-
-        window.addEventListener("keydown", (e) => {
-            if (e.key === "ArrowLeft" || e.key === "a") player.moveLeft = true;
-            if (e.key === "ArrowRight" || e.key === "d") player.moveRight = true;
-            if (e.key === " " || e.key === "ArrowUp" || e.key === "w") shoot();
-        });
-
-        window.addEventListener("keyup", (e) => {
-            if (e.key === "ArrowLeft" || e.key === "a") player.moveLeft = false;
-            if (e.key === "ArrowRight" || e.key === "d") player.moveRight = false;
-        });
-
-        const leftBtn = document.getElementById("leftBtn");
-        const rightBtn = document.getElementById("rightBtn");
-        const fireBtn = document.getElementById("fireBtn");
-
-        leftBtn.addEventListener("touchstart", (e) => { e.preventDefault(); player.moveLeft = true; });
-        leftBtn.addEventListener("touchend", () => player.moveLeft = false);
-        leftBtn.addEventListener("mousedown", () => player.moveLeft = true);
-        leftBtn.addEventListener("mouseup", () => player.moveLeft = false);
-
-        rightBtn.addEventListener("touchstart", (e) => { e.preventDefault(); player.moveRight = true; });
-        rightBtn.addEventListener("touchend", () => player.moveRight = false);
-        rightBtn.addEventListener("mousedown", () => player.moveRight = true);
-        rightBtn.addEventListener("mouseup", () => player.moveRight = false);
-
-        fireBtn.addEventListener("touchstart", (e) => { e.preventDefault(); shoot(); });
-        fireBtn.addEventListener("mousedown", () => shoot());
-
-        function shoot() {
-            if (gameOver) return;
-            bullets.push({
-                x: player.x + player.width / 2 - 3,
-                y: player.y,
-                width: 6,
-                height: 15,
-                speed: 10
-            });
+        function fireBullet() {
+            if (over) return;
+            const bullet = new THREE.Mesh(
+                new THREE.SphereGeometry(0.25, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0xffff00 })
+            );
+            bullet.position.set(player.position.x, 0.6, player.position.z - 2);
+            scene.add(bullet);
+            bullets.push(bullet);
         }
 
-        function drawCar(x, y, w, h, color, windshieldColor) {
-            ctx.fillStyle = color;
-            ctx.fillRect(x, y, w, h);
-            ctx.fillStyle = windshieldColor;
-            ctx.fillRect(x + 5, y + 12, w - 10, 15);
-            ctx.fillRect(x + 5, y + h - 20, w - 10, 10);
-            ctx.fillStyle = "#ffff00";
-            ctx.fillRect(x + 4, y, 7, 4);
-            ctx.fillRect(x + w - 11, y, 7, 4);
-        }
+        // কন্ট্রোল সেটআপ
+        window.addEventListener("keydown", function(e) {
+            if (e.key === "ArrowLeft" || e.key === "a") goLeft = true;
+            if (e.key === "ArrowRight" || e.key === "d") goRight = true;
+            if (e.key === " " || e.key === "ArrowUp" || e.key === "w") fireBullet();
+        });
+        window.addEventListener("keyup", function(e) {
+            if (e.key === "ArrowLeft" || e.key === "a") goLeft = false;
+            if (e.key === "ArrowRight" || e.key === "d") goRight = false;
+        });
 
-        function drawRoad() {
-            ctx.fillStyle = "#ff007f";
-            ctx.fillRect(0, 0, 20, canvas.height);
-            ctx.fillRect(canvas.width - 20, 0, 20, canvas.height);
+        const btnLeft = document.getElementById("btnLeft");
+        const btnRight = document.getElementById("btnRight");
+        const btnFire = document.getElementById("btnFire");
 
-            ctx.fillStyle = "#ffffff";
-            roadOffset += gameSpeed;
-            if (roadOffset > 40) roadOffset = 0;
+        btnLeft.ontouchstart = function(e) { e.preventDefault(); goLeft = true; };
+        btnLeft.ontouchend = function() { goLeft = false; };
+        btnLeft.onmousedown = function() { goLeft = true; };
+        btnLeft.onmouseup = function() { goLeft = false; };
 
-            for (let y = -40; y < canvas.height; y += 40) {
-                ctx.fillRect(120, y + roadOffset, 6, 20);
-                ctx.fillRect(214, y + roadOffset, 6, 20);
+        btnRight.ontouchstart = function(e) { e.preventDefault(); goRight = true; };
+        btnRight.ontouchend = function() { goRight = false; };
+        btnRight.onmousedown = function() { goRight = true; };
+        btnRight.onmouseup = function() { goRight = false; };
+
+        btnFire.ontouchstart = function(e) { e.preventDefault(); fireBullet(); };
+        btnFire.onmousedown = function() { fireBullet(); };
+
+        function loop() {
+            if (over) return;
+            requestAnimationFrame(loop);
+
+            if (goLeft && player.position.x > -5.2) player.position.x -= 0.22;
+            if (goRight && player.position.x < 5.2) player.position.x += 0.22;
+
+            for (let i = 0; i < buildings.length; i++) {
+                buildings[i].position.z += speed;
+                if (buildings[i].position.z > 15) buildings[i].position.z = -130;
             }
-        }
 
-        function update() {
-            if (gameOver) return;
-
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            drawRoad();
-
-            if (player.moveLeft && player.x > 25) player.x -= player.speed;
-            if (player.moveRight && player.x < canvas.width - player.width - 25) player.x += player.speed;
-
-            drawCar(player.x, player.y, player.width, player.height, "#00f3ff", "#003344");
+            timer++;
+            if (timer % 45 === 0) {
+                const lanes = new Array(-4.5, 0, 4.5);
+                const pick = lanes[Math.floor(Math.random() * 3)];
+                const enemy = makeCar(0xff2222);
+                enemy.position.set(pick, 0.4, -85);
+                scene.add(enemy);
+                enemies.push(enemy);
+            }
 
             for (let i = bullets.length - 1; i >= 0; i--) {
-                let b = bullets[i];
-                b.y -= b.speed;
-                ctx.fillStyle = "#ffff00";
-                ctx.fillRect(b.x, b.y, b.width, b.height);
-
-                if (b.y < 0) bullets.splice(i, 1);
-            }
-
-            frameCount++;
-            if (frameCount % 65 === 0) {
-                const lanes =;
-                const randomLane = lanes[Math.floor(Math.random() * lanes.length)];
-                const colors = ["#ff2a2a", "#ffa500", "#9d00ff", "#00ff66"];
-                const randomColor = colors[Math.floor(Math.random() * colors.length)];
-
-                enemies.push({
-                    x: randomLane,
-                    y: -70,
-                    width: 40,
-                    height: 65,
-                    color: randomColor
-                });
+                bullets[i].position.z -= 1.5;
+                if (bullets[i].position.z < -95) {
+                    scene.remove(bullets[i]);
+                    bullets.splice(i, 1);
+                }
             }
 
             for (let i = enemies.length - 1; i >= 0; i--) {
-                let e = enemies[i];
-                e.y += gameSpeed;
-                drawCar(e.x, e.y, e.width, e.height, e.color, "#222");
+                const e = enemies[i];
+                e.position.z += speed;
 
                 for (let j = bullets.length - 1; j >= 0; j--) {
-                    let b = bullets[j];
-                    if (b.x < e.x + e.width && b.x + b.width > e.x &&
-                        b.y < e.y + e.height && b.y + b.height > e.y) {
+                    const b = bullets[j];
+                    if (Math.abs(b.position.x - e.position.x) < 1.3 && Math.abs(b.position.z - e.position.z) < 2) {
+                        scene.remove(e);
+                        scene.remove(b);
                         enemies.splice(i, 1);
                         bullets.splice(j, 1);
                         score += 20;
-                        scoreEl.innerText = score;
+                        document.getElementById("scoreText").innerText = score;
                         break;
                     }
                 }
 
-                if (enemies[i] && player.x < e.x + e.width && player.x + player.width > e.x &&
-                    player.y < e.y + e.height && player.y + player.height > e.y) {
-                    endGame();
+                if (enemies[i] && Math.abs(player.position.x - e.position.x) < 1.6 && Math.abs(player.position.z - e.position.z) < 3) {
+                    over = true;
+                    document.getElementById("finalScore").innerText = score;
+                    document.getElementById("overBox").style.display = "block";
                 }
 
-                if (enemies[i] && e.y > canvas.height) {
+                if (enemies[i] && e.position.z > 12) {
+                    scene.remove(e);
                     enemies.splice(i, 1);
                     score += 10;
-                    scoreEl.innerText = score;
-                    if (score % 100 === 0) gameSpeed += 0.5;
+                    document.getElementById("scoreText").innerText = score;
+                    if (score % 100 === 0) speed += 0.05;
                 }
             }
 
-            requestAnimationFrame(update);
-        }
-
-        function endGame() {
-            gameOver = true;
-            finalScoreEl.innerText = score;
-            gameOverScreen.style.display = "block";
+            renderer.render(scene, camera);
         }
 
         function resetGame() {
+            for (let i = 0; i < enemies.length; i++) scene.remove(enemies[i]);
+            for (let i = 0; i < bullets.length; i++) scene.remove(bullets[i]);
+            enemies = new Array();
+            bullets = new Array();
             score = 0;
-            gameSpeed = 5;
-            enemies = [];
-            bullets = [];
-            player.x = 150;
-            scoreEl.innerText = score;
-            gameOver = false;
-            gameOverScreen.style.display = "none";
-            update();
+            speed = 0.55;
+            player.position.x = 0;
+            document.getElementById("scoreText").innerText = "0";
+            document.getElementById("overBox").style.display = "none";
+            over = false;
+            loop();
         }
 
-        update();
+        loop();
     </script>
 </body>
 </html>
