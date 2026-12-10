@@ -58,26 +58,59 @@
             color: white;
             position: relative;
         }
+
+        /* ভিডিও কন্টেইনারের স্টাইল */
+        #videoContainer {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+        }
+
+        video {
+            width: 100%;
+            max-width: 500px;
+            max-height: 90dvh;
+            border-radius: 12px;
+        }
     </style>
 </head>
 <body>
 
     <h1 id="question">Are you single ?</h1>
 
-    <div class="btn-container">
+    <div class="btn-container" id="btnContainer">
         <button id="yesBtn">Yes</button>
         <button id="noBtn">No</button>
+    </div>
+
+    <!-- ভিডিও প্লেয়ার -->
+    <div id="videoContainer">
+        <video id="myVideo" src="video.mp4" playsinline controls></video>
     </div>
 
     <script>
         const yesBtn = document.getElementById('yesBtn');
         const noBtn = document.getElementById('noBtn');
         const question = document.getElementById('question');
+        const btnContainer = document.getElementById('btnContainer');
+        const videoContainer = document.getElementById('videoContainer');
+        const myVideo = document.getElementById('myVideo');
 
         yesBtn.addEventListener('click', () => {
-            question.innerText = "Congratulations !";
-            noBtn.style.display = 'none';
-            yesBtn.style.display = 'none';
+            question.style.display = 'none';
+            btnContainer.style.display = 'none';
+            
+            // ভিডিও স্ক্রিন দেখাবে এবং সাউন্ডসহ প্লে করবে
+            videoContainer.style.display = 'flex';
+            myVideo.play();
         });
 
         function moveButton(e) {
@@ -88,7 +121,6 @@
 
             noBtn.style.position = 'fixed';
 
-            // মোবাইল ও পিসির বর্তমান স্ক্রিন সাইজ অনুযায়ী নিরাপদ জায়গা বের করা
             const screenWidth = document.documentElement.clientWidth;
             const screenHeight = document.documentElement.clientHeight;
 
@@ -102,11 +134,8 @@
             noBtn.style.top = randomY + 'px';
         }
 
-        // পিসিতে মাউস নিলে বা ক্লিক করলে সরবে
         noBtn.addEventListener('mouseenter', moveButton);
         noBtn.addEventListener('click', moveButton);
-
-        // মোবাইলে আঙুল দিয়ে টাচ বা ক্লিক করলেই সাথে সাথে সরবে
         noBtn.addEventListener('touchstart', moveButton, { passive: false });
     </script>
 
